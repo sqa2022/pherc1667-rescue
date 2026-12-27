@@ -1,0 +1,7 @@
+__pycache__/
+*.zarr/
+*.zarr.zip
+/reproduced/
+.cache/
+.ruff_cache/
+.venv/

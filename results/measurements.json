@@ -1,0 +1,236 @@
+{
+  "calibration": {
+    "20231117161658-7.910um-53keV": {
+      "band": "7A",
+      "tile": [
+        13,
+        13
+      ],
+      "first_64_z": [
+        4158,
+        4222
+      ],
+      "window": [
+        12240,
+        59440
+      ]
+    },
+    "20231107190228-3.240um-88keV": {
+      "band": "3A",
+      "tile": [
+        30,
+        30
+      ],
+      "first_64_z": [
+        1724,
+        1788
+      ],
+      "window": [
+        12460,
+        61260
+      ]
+    }
+  },
+  "interior_tiles": [
+    {
+      "band": "7A",
+      "z": [
+        4222,
+        4606
+      ],
+      "tile": [
+        13,
+        13
+      ],
+      "slices": 384,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 6256519,
+      "raw_sha256": "c0e01bf096b89945aeb0386d05259918f1c2c819ca57d9ec60e93385d140a336",
+      "masked_sha256": "989cf5b772a4e5cc55260c3ed5c9695825f244d882751775e8999fbe6541cb62",
+      "output_sha256": "fd36b22e3805134e79f3b391f60241e5a28585c5fbf57df3fa85ef50d4b78b82"
+    },
+    {
+      "band": "7A",
+      "z": [
+        4222,
+        4606
+      ],
+      "tile": [
+        10,
+        12
+      ],
+      "slices": 384,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 6280511,
+      "raw_sha256": "b8138a306861f5d8d492c74bbb1b7fd79e05fcea2e8763a9e63ea4c8e2f929c0",
+      "masked_sha256": "b6f52030dc4bb5d6f9d9a675bec00b12ac6cef3b85bd69b1de196988cc8a9f93",
+      "output_sha256": "ff6926df64d9f32a1e1578622768a2000d47770bfa822679f759a41d4e18170e"
+    },
+    {
+      "band": "7A",
+      "z": [
+        4222,
+        4606
+      ],
+      "tile": [
+        16,
+        16
+      ],
+      "slices": 384,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 6187002,
+      "raw_sha256": "d2576befbd6d281d1d38ac1707aed826eb3c9552197b2dfb7119b95a5428cbed",
+      "masked_sha256": "72a44ce04aec7dfdb941decb7eaeaf4a3afe67cd3a0059d171065faaa7c9c6ed",
+      "output_sha256": "a7d6727e33b0c8eed71afed2c215b6c3b6e14bd10958dffe2f88854b2d067182"
+    },
+    {
+      "band": "3A",
+      "z": [
+        1788,
+        2300
+      ],
+      "tile": [
+        30,
+        30
+      ],
+      "slices": 512,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 8038675,
+      "raw_sha256": "418c23ce115bf6bcb8ba7dd1ca3334db2643dfe6dd0e7afe5e6662fa0f68caec",
+      "masked_sha256": "138a6af06b2a1e6654c2fcc0d36067e21ec940de244fe5fb594bf4c8bd409ffd",
+      "output_sha256": "94906ab1c853febe406efc19b66d464b401f5451942876b5ab463c51edcff143"
+    },
+    {
+      "band": "3B",
+      "z": [
+        2428,
+        2812
+      ],
+      "tile": [
+        30,
+        30
+      ],
+      "slices": 384,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 6153682,
+      "raw_sha256": "4dee84ddbe159ddf2c114df354332ec2a9a1652396daf9cdde3487d07ded773a",
+      "masked_sha256": "b42b5ea99c41d1335d4229982bdd771504c6216dfbb32662542eb6ccc7b67e96",
+      "output_sha256": "90b6e1535b47ccb4a04df7bd51836b7e3abaaf1219e24f04d4c7b4b999f7e0a3"
+    },
+    {
+      "band": "3C",
+      "z": [
+        11132,
+        11260
+      ],
+      "tile": [
+        30,
+        30
+      ],
+      "slices": 128,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 2057510,
+      "raw_sha256": "b0d82cc3806904099a8275161c4d0f4053da99aca47d7b243e7ceb10fbc0a6de",
+      "masked_sha256": "1a1a47d68b75036ab02b10dddbba4f9cbac22c0d40451e2d0d84fefb1a56c55b",
+      "output_sha256": "7cb4dbaf9a0837538cb8b4f883c2a2f171609f129833f729c8715a11bb0f2767"
+    },
+    {
+      "band": "3C",
+      "z": [
+        11132,
+        11260
+      ],
+      "tile": [
+        35,
+        27
+      ],
+      "slices": 128,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 2067334,
+      "raw_sha256": "7822061dc03a19c66dc7d46b39fb69505e02570e87d4bfdce6b2632fca907580",
+      "masked_sha256": "052ceca58ecd831ddb24d2f333bba01d950fe631d12f62bafe951b952841f821",
+      "output_sha256": "5e87ab9f2e25a3be4499a7267b08715eb4c545bfaca9a0546c994d25b43b3b54"
+    },
+    {
+      "band": "3D",
+      "z": [
+        19324,
+        19580
+      ],
+      "tile": [
+        30,
+        30
+      ],
+      "slices": 256,
+      "flank_voxels": 2097152,
+      "restored_nonzero": 4169432,
+      "raw_sha256": "594200723778a7bc4497c87e16ee72730c30ca25421504e7093997a647305423",
+      "masked_sha256": "605c212c6e918b89a0af9649b96c5aeb77c16fd5a143f2cff224b8509d7f1861",
+      "output_sha256": "dddeead0076987991b510ab6a575b713d28741528c151525c82751640105aaf6"
+    }
+  ],
+  "controls": [
+    {
+      "scan": "20231117161658-7.910um-53keV",
+      "z": [
+        5120,
+        5504
+      ],
+      "tile": [
+        12,
+        15
+      ],
+      "voxels": 6291456,
+      "truth_sha256": "d4275774175d4d009530328524b742069c08b063dffae1a1fd9dc42a135f2f3a",
+      "errors": {
+        "blank": {
+          "wrong": 6268523,
+          "mae": 61.650736
+        },
+        "linear_z": {
+          "wrong": 6199961,
+          "mae": 32.291495
+        },
+        "high_byte": {
+          "wrong": 6280740,
+          "mae": 30.651079
+        },
+        "recovered": {
+          "wrong": 0,
+          "mae": 0.0
+        }
+      }
+    },
+    {
+      "scan": "20231107190228-3.240um-88keV",
+      "z": [
+        12800,
+        13312
+      ],
+      "tile": [
+        33,
+        34
+      ],
+      "voxels": 8388608,
+      "truth_sha256": "d1bcca147b4f271b71b3302db2f182f9777347d7c1ea57bf5d945c1fda375e91",
+      "errors": {
+        "blank": {
+          "wrong": 8172709,
+          "mae": 50.917887
+        },
+        "linear_z": {
+          "wrong": 8253947,
+          "mae": 25.997399
+        },
+        "high_byte": {
+          "wrong": 8382641,
+          "mae": 35.472363
+        },
+        "recovered": {
+          "wrong": 0,
+          "mae": 0.0
+        }
+      }
+    }
+  ]
+}
