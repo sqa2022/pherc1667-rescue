@@ -4,6 +4,12 @@ Two masked CT scans of PHerc1667 have black bands through the interior of the sc
 
 The boundaries matter. At 7.91 µm, replacing chunk layers 33–35 would leave **two missing slices** at the start and overwrite **two good slices** at the end. At 3.24 µm the offset is four slices. See [the original report in villa #3146](https://github.com/ScrollPrize/villa/issues/3146).
 
+## Read through the 7A gap
+
+**[Ink and blank comparisons](STROKES.md)** · [140 cubes](results/strokes-four.csv) · [Writing-face reconstruction](https://github.com/sqa2022/rectobridge/blob/main/FACE.md)
+
+We transferred 2,435 traces from a finer scan into the gap. With the same four-view ink detector, the interior rule exposes 83,932 local ink/blank pairs. The reading preview exposes 103,858. Average concordance across the 140 cubes rises from 66.04% to 70.07%. For a conservative CT export use the default below.
+
 ## Recover the edge of a sheet
 
 **[Rim recovery and nine-row strips](RIM.md)** · **[Five sections](EDGE.md)** · **[Native controls](results/rim-native.csv)** · **[160 reserved sites](results/rim-reserved.csv)**
