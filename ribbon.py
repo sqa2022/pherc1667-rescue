@@ -14,7 +14,7 @@ from profiles import directions, locations
 from rescue import BANDS
 from source import Remote
 from traces import TESTS, Ranges, gather
-from verify import surfaces
+from verify import optional_model, surfaces
 
 
 def geometry(rows, left, right):
@@ -107,14 +107,14 @@ def export(reader, segment, center, start, fields, left, right, out, control):
             ]
 
 
-def run(reader, band, segment, spans, out, control=False):
+def run(reader, band, segment, spans, out, control=False, model=None):
     scan, a, b = BANDS[band]
     _, z, check, ids = next(t for t in TESTS if t[0] == band)
     if segment not in ids or reader.source.scan != scan:
         raise ValueError("Check segment and scan")
     height = check if control else z
     start = height - (b - a) // 2 if control else a
-    fields = surfaces(reader.source, start, start + b - a)
+    fields = surfaces(reader.source, start, start + b - a, model)
     out.mkdir(exist_ok=False, parents=True)
     with (out / "score.csv").open("x", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -160,6 +160,7 @@ if __name__ == "__main__":
     )
     p.add_argument("--offline", action="store_true")
     p.add_argument("--control", action="store_true")
+    p.add_argument("--context", type=Path)
     args = p.parse_args()
     source = Remote(BANDS[args.band][0], args.cache, args.offline)
     run(
@@ -169,4 +170,5 @@ if __name__ == "__main__":
         args.span or [(0, 192), (6178, 6370)],
         args.out,
         args.control,
+        optional_model(args.context),
     )

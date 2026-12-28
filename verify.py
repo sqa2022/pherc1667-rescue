@@ -54,12 +54,18 @@ def evidence(source, a, b):
     return ctx, forest.field(ctx)[1:-1]
 
 
-def surfaces(source, a, b):
+def surfaces(source, a, b, model=None):
     ctx, risk = evidence(source, a, b)
     surfaces = {k: decide(source.scan, ctx.core, risk, k) for k in MODES}
     surfaces["coherent"] = coherent(source.scan, ctx, risk)
     surfaces["corners"] = corners(source.scan, ctx, risk, surfaces["coherent"])
     surfaces["refined"] = taper(source.scan, ctx.core, surfaces["corners"])
+    if model is not None and source.scan == FINE:
+        from rim_context import extend, neighbourhood
+
+        surfaces["context"] = extend(
+            ctx, risk, surfaces["refined"], neighbourhood(model, ctx)
+        )
     return surfaces
 
 
@@ -105,7 +111,7 @@ def evaluate(source, a, z0, z1, y, x, maps):
         yield mode, total, matched, added, total - matched
 
 
-def replay(sources, output, studies):
+def replay(sources, output, studies, model=None):
     totals = defaultdict(lambda: np.zeros(5, dtype=np.int64))
     with output.open("x", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
@@ -132,7 +138,7 @@ def replay(sources, output, studies):
                 if study in studies:
                     groups[a, b].append((study, *case))
             for (a, b), cases in sorted(groups.items()):
-                fields = surfaces(s, a, b)
+                fields = surfaces(s, a, b, model)
                 for study, z0, z1, y, x in cases:
                     for mode, *counts in evaluate(s, a, z0, z1, y, x, fields):
                         writer.writerow(
@@ -147,13 +153,22 @@ def replay(sources, output, studies):
     return totals
 
 
+def optional_model(path):
+    if path is None:
+        return None
+    from rim_context import load
+
+    return load(path)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
     p.add_argument("--cache", type=Path, required=True)
     p.add_argument("--offline", action="store_true")
+    p.add_argument("--context", type=Path)
     names = ["bands40", "columns110", "extra8", "holdout32", "confirm48"]
     p.add_argument("--panels", nargs="+", choices=names, default=names)
     args = p.parse_args()
     sources = [Remote(s, args.cache, args.offline) for s in [COARSE, FINE]]
-    replay(sources, args.output, args.panels)
+    replay(sources, args.output, args.panels, optional_model(args.context))

@@ -263,7 +263,7 @@ def refined(scan, ctx, risk):
 
 
 def stride(mode):
-    return STEP // 2 if mode in ("refined", "corners") else STEP
+    return STEP // 2 if mode in ("refined", "corners", "context") else STEP
 
 
 def sample(field, mode, start, coords):
@@ -273,7 +273,7 @@ def sample(field, mode, start, coords):
     return field[z - (start // STEP) * (STEP // step), y, x]
 
 
-def estimate(source, a, b, mode):
+def estimate(source, a, b, mode, *, model=None):
     from rescue import COARSE
 
     left = a // STEP - 1
@@ -289,6 +289,14 @@ def estimate(source, a, b, mode):
         Path(__file__).parent / "models" / (source.scan.name.split("-")[0] + ".json")
     )
     tree = Forest(weights, source.scan)
+    if mode == "context":
+        if source.scan == COARSE or model is None:
+            raise ValueError("Context requires the fine scan and a fitted model")
+        from rim_context import extend, neighbourhood
+
+        risk = tree.field(ctx)[1:-1]
+        base = refined(source.scan, ctx, risk)
+        return extend(ctx, risk, base, neighbourhood(model, ctx))
     if mode == "corners":
         return corners(source.scan, ctx, tree.field(ctx)[1:-1])
     if mode == "refined":

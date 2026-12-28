@@ -12,6 +12,10 @@ We transferred 2,435 traces from a finer scan into the gap. With the same four-v
 
 ## Recover the edge of a sheet
 
+**[Optional 3.24 µm model](CONTEXT.md)** · [Native review of suspect additions](results/context-review.csv)
+
+Use `--context local.npz` with a locally fitted model to follow an edge using the outlines and seven donor planes. On 110 control columns the two-scan pipeline recovers 269,682,968 exact positive bytes with zero wrong additions. On six difficult columns it recovers 6,660,216. The [recipe](CONTEXT.md#try-it-locally) includes a reversible crop and the tests that led us to reject 49 risky cells.
+
 **[New edge tests](CORNERS.md)** · [Six difficult columns](results/edge-boundary.csv) · [Whole-slab diagnostics](results/edge-preview.csv) · [Five examples](EDGE.md)
 
 The reader can follow a receding edge in steps of 16 voxels. On six [boundary columns](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/BOUNDARY.md) the default `refined` mode recovers 6,533,523 correct nonzero bytes and makes no wrong additions. Across six real traces it supports 33,022 of 35,149 normal profiles. Use `--mode corners` to inspect a larger area in long gaps, or `--mode coherent` for the previous release. Every change carries a reversible label.

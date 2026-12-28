@@ -20,7 +20,7 @@ from contour import sample
 from profiles import directions, locations
 from rescue import BANDS, COARSE, FINE, SIDE
 from source import Remote
-from verify import surfaces
+from verify import optional_model, surfaces
 
 # Trace identities and paired control heights follow Wierenga's native profile panel.
 TESTS = [
@@ -219,13 +219,18 @@ def measure(reader, rows, fields, start, sim, segment, group=None, save_mode="re
             )
 
 
-def study(readers, store=None, save_mode="refined"):
+def study(readers, store=None, save_mode="refined", model=None):
     for band, z, control, segments in TESTS:
         scan, a, b = BANDS[band]
         reader = readers[scan]
         for sim, height in [(False, z), (True, control)]:
             start = height - (b - a) // 2 if sim else a
-            fields = surfaces(reader.source, start, start + (b - a))
+            fields = surfaces(reader.source, start, start + (b - a), model)
+            mode = (
+                "context"
+                if save_mode == "refined" and "context" in fields
+                else save_mode
+            )
             for segment in segments:
                 rows = reader.rows(segment, height)
                 group = (
@@ -238,7 +243,7 @@ def study(readers, store=None, save_mode="refined"):
                         {"band": band, "source": scan.name, "pitch_um": scan.microns}
                     )
                 yield from measure(
-                    reader, rows, fields, start, sim, segment, group, save_mode
+                    reader, rows, fields, start, sim, segment, group, mode
                 )
 
 
@@ -247,6 +252,7 @@ def main():
     cli.add_argument("output", type=Path)
     cli.add_argument("--cache", type=Path, required=True)
     cli.add_argument("--offline", action="store_true")
+    cli.add_argument("--context", type=Path)
     cli.add_argument(
         "--save-mode",
         choices=("coherent", "guarded", "wide", "core", "reach", "refined", "corners"),
@@ -268,7 +274,7 @@ def main():
     with (opts.output / "traces.csv").open("x", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(HEADER)
-        for row in study(readers, store, opts.save_mode):
+        for row in study(readers, store, opts.save_mode, optional_model(opts.context)):
             writer.writerow(row)
             print(*row, flush=True)
 

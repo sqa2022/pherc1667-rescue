@@ -9,7 +9,7 @@ import numpy as np
 from contour import stride
 from rescue import FINE, SIDE
 from source import Remote
-from verify import surfaces, tile_mask
+from verify import optional_model, surfaces, tile_mask
 
 # Chosen by median clearance on flanks buffered by two preview cells.
 # Last two counts are reference positives and donor errors from
@@ -54,7 +54,7 @@ def counts(values, truth):
     ]
 
 
-def run(src, path):
+def run(src, path, model=None):
     last = None
     with path.open("x", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
@@ -75,7 +75,7 @@ def run(src, path):
         )
         for a, b, y, x, n, bad in CASES:
             if last != a:
-                fields = surfaces(src, a, b)
+                fields = surfaces(src, a, b, model)
                 last = a
             z = np.arange(a, b)
             donor = src.scan.window(read(src, True, z, y, x))
@@ -98,5 +98,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--context", type=Path)
     args = parser.parse_args()
-    run(Remote(FINE, args.cache, args.offline), args.output)
+    run(Remote(FINE, args.cache, args.offline), args.output, optional_model(args.context))

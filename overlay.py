@@ -53,7 +53,7 @@ def repair_plane_stack(masked, source, labels):
 class Overlay:
     """Read entire aligned native tiles before serving a sub-selection."""
 
-    def __init__(self, source, mode="refined", bands=None):
+    def __init__(self, source, mode="refined", bands=None, *, model=None):
         self.source = source
         self.shape = tuple(source.shape)
         self.scan = source.scan
@@ -65,8 +65,17 @@ class Overlay:
             "coherent",
             "refined",
             "corners",
+            "context",
         ):
             raise ValueError("Unknown support mode")
+        if (mode == "context") != (model is not None):
+            raise ValueError("Supply a model exactly when selecting context mode")
+        if model is not None:
+            from rescue import FINE
+
+            if self.scan != FINE:
+                raise ValueError("Context is available on the fine scan only")
+        self.model = model
         self.mode = mode
         if bands is None:
             bands = [(a, b) for scan, a, b in BANDS.values() if scan == self.scan]
@@ -114,7 +123,7 @@ class Overlay:
             if masked[sub].any(axis=(1, 2)).all():
                 continue
             if (a, b) not in self.support:
-                self.support[a, b] = estimate(source, a, b, self.mode)
+                self.support[a, b] = estimate(source, a, b, self.mode, model=self.model)
             step = stride(self.mode)
             iz = np.arange(low, high) // step - (a // STEP) * (STEP // step)
             iy = (y + np.arange(extent[1])) // step

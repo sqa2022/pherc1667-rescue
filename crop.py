@@ -98,7 +98,12 @@ def main():
     cli.add_argument("--dry-run", action="store_true")
     cli.add_argument("--offline", action="store_true")
     cli.add_argument("--view", action="store_true")
+    cli.add_argument(
+        "--context", type=Path, help="Path to a local rim_context fit for scan 324"
+    )
     opts = cli.parse_args()
+    if opts.context and (opts.scan != "324" or opts.mode != "refined"):
+        cli.error("Use --context with 324 and the default rim mode")
     scan = COARSE if opts.scan == "791" else FINE
     start, stop = opts.box[::2], opts.box[1::2]
     print(json.dumps(estimate_size(scan, start, stop)))
@@ -107,7 +112,12 @@ def main():
     source = Remote(scan, opts.cache, opts.offline)
     if any(b > n for b, n in zip(stop, source.shape)):
         cli.error("Requested box exceeds volume")
-    reader = Overlay(source, opts.mode)
+    if opts.context:
+        from rim_context import load
+
+        reader = Overlay(source, "context", model=load(opts.context))
+    else:
+        reader = Overlay(source, opts.mode)
     box = tuple(slice(a, b) for a, b in zip(start, stop))
     counts = export(reader, box, opts.output, opts.view)
     print(f"Added {sum(counts[1:]):,} voxels to {opts.output}")
