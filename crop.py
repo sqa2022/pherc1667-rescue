@@ -91,7 +91,9 @@ def main():
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--cache", type=Path, default=Path(".cache/overlay"))
     cli.add_argument(
-        "--mode", choices=["guarded", "reach", "core", "wide"], default="guarded"
+        "--mode",
+        choices=["guarded", "reach", "core", "wide", "coherent"],
+        default="coherent",
     )
     cli.add_argument("--dry-run", action="store_true")
     cli.add_argument("--offline", action="store_true")

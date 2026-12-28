@@ -181,6 +181,27 @@ def decide(scan, core, risk, mode):
     return result
 
 
+def coherent(scan, ctx, risk):
+    """Require a neighbourhood of low scores to follow a receding rim."""
+    from rescue import COARSE
+
+    out = decide(scan, ctx.core, risk, "guarded")
+    # Clipped scores give outside cells a finite high risk in local sums.
+    field = np.clip(risk, -9, 4)
+    quiet = nd.maximum_filter(field, 3) < -3
+    if scan == COARSE:
+        # One noisy neighbour can indicate a pore cutting into this block.
+        suspect = nd.maximum_filter(field, (1, 3, 3)) > 0
+        out[(ctx.core <= 3) & suspect] = 0
+        eligible = nd.uniform_filter(field, 3) < -5
+    else:
+        # At higher resolution, extend only where the two flanks place the
+        # boundary more than eight preview cells apart.
+        eligible = abs(ctx.before - ctx.after) > 8
+    out[(out == 0) & (ctx.core > 1) & quiet & eligible] = 2
+    return out
+
+
 def estimate(source, a, b, mode):
     from rescue import COARSE
 
@@ -197,6 +218,8 @@ def estimate(source, a, b, mode):
         Path(__file__).parent / "models" / (source.scan.name.split("-")[0] + ".json")
     )
     tree = Forest(weights, source.scan)
+    if mode == "coherent":
+        return coherent(source.scan, ctx, tree.field(ctx)[1:-1])
     # Deep interior has priority regardless of classifier score.
     limit = 4 if source.scan == COARSE else 20
     rim = (ctx.core > 1) & (ctx.core <= limit) if mode == "guarded" else None

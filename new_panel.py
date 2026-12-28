@@ -43,7 +43,7 @@ def positions(source):
             yield a, b, int(rng.choice(heights)), y, x
 
 
-def study(reader):
+def study(reader, cases=None):
     source = reader.source
 
     def collect(t):
@@ -52,7 +52,7 @@ def study(reader):
         donor = source.scan.window(reader.strip(True, z, y, x))
         return ref, donor
 
-    cases = list(positions(source))
+    cases = list(positions(source) if cases is None else cases)
     previous = None
     with ThreadPoolExecutor(4) as pool:
         for case, inputs in zip(cases, pool.map(collect, cases), strict=True):

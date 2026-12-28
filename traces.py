@@ -96,7 +96,9 @@ class Ranges:
             raise ValueError("Invalid cached range length")
         return data
 
-    def rows(self, segment, z):
+    def rows(self, segment, z, radius=1):
+        if not segment.isdigit() or len(segment) != 14 or not 1 <= radius <= 24:
+            raise ValueError("Expected a segment ID and a radius from 1 to 24")
         url = f"{VCPS}/{segment}/pointset.vcps"
         head, sep, first = self.part(segment + "-header", url, 0, 512).partition(
             b"<>\n"
@@ -106,31 +108,46 @@ class Ranges:
         params = dict(line.split(": ", 1) for line in head.decode().splitlines())
         n = int(params["width"])
         y = z - int(np.frombuffer(first, "<f8", 3)[2])
-        if not 0 < y < int(params["height"]) - 1 or not 2 <= n <= 14000:
+        if not radius <= y < int(params["height"]) - radius or not 2 <= n <= 14000:
             raise ValueError("Trace outside the expected surface")
-        raw = self.part(f"{segment}-{z}", url, len(head) + 3 + (y - 1) * 24 * n, 72 * n)
-        rows = np.frombuffer(raw, "<f8").reshape(3, n, 3)
-        if not (rows[1, :, 2] == z).all():
+        key = f"{segment}-{z}" if radius == 1 else f"{segment}-{z}-r{radius}"
+        count = 2 * radius + 1
+        raw = self.part(key, url, len(head) + 3 + (y - radius) * 24 * n, count * 24 * n)
+        rows = np.frombuffer(raw, "<f8").reshape(count, n, 3)
+        if (
+            not np.isfinite(rows).all()
+            or not (
+                rows[:, :, 2] == np.arange(z - radius, z + radius + 1)[:, None]
+            ).all()
+        ):
             raise ValueError("Segment is on a different plane")
         return rows
 
-    def strip(self, raw, z, y, x):
-        if not 4 <= z % SIDE < SIDE - 4:
+    def strip(self, raw, z, y, x, radius=4):
+        if (
+            not 1 <= radius <= 32
+            or not radius <= z % SIDE < SIDE - radius
+            or min(z, y, x) < 0
+        ):
             raise ValueError("Experiment requires a single chunk in depth")
         shape = self.source.dimensions(raw, 0)
-        if z + 4 >= shape[0] or y * SIDE >= shape[1] or x * SIDE >= shape[2]:
+        if z + radius >= shape[0] or y * SIDE >= shape[1] or x * SIDE >= shape[2]:
             raise IndexError((z, y, x))
         url = self.source.scan.url(raw) + f"/{z // SIDE}/{y}/{x}"
         stride = SIDE * SIDE * (2 if raw else 1)
+        key = f"{int(raw)}-{z}-{y}-{x}"
+        if radius != 4:
+            key += f"-r{radius}"
+        count = 2 * radius + 1
         data = self.part(
-            f"{int(raw)}-{z}-{y}-{x}", url, (z % SIDE - 4) * stride, 9 * stride, not raw
+            key, url, (z % SIDE - radius) * stride, count * stride, not raw
         )
         if not data:
-            return np.zeros((9, SIDE, SIDE), "u1")
-        return np.frombuffer(data, "<u2" if raw else "u1").reshape(9, SIDE, SIDE)
+            return np.zeros((count, SIDE, SIDE), "u1")
+        return np.frombuffer(data, "<u2" if raw else "u1").reshape(count, SIDE, SIDE)
 
 
-def gather(reader, coords, z):
+def gather(reader, coords, z, radius=4):
     """Sample CT and aligned 8 x 8 occupancy without discarding dark points."""
     points = coords.reshape(-1, 3)
     keys, which = np.unique(points[:, 1:] // SIDE, axis=0, return_inverse=True)
@@ -140,15 +157,17 @@ def gather(reader, coords, z):
         i, (y, x) = item
         use = np.flatnonzero(which == i)
         iz, iy, ix = points[use].T
-        iz = iz - (z - 4)
+        iz = iz - (z - radius)
+        if (iz < 0).any() or (iz > 2 * radius).any():
+            raise IndexError("Profile exceeds the requested slab")
         iy = iy % SIDE
         ix = ix % SIDE
         for j, raw in enumerate([True, False]):
-            volume = reader.strip(raw, z, int(y), int(x))
+            volume = reader.strip(raw, z, int(y), int(x), radius)
             if raw:
                 volume = reader.source.scan.window(volume)
             out[j, use] = volume[iz, iy, ix]
-            live = volume.reshape(9, 16, 8, 16, 8).any(axis=(2, 4))
+            live = volume.reshape(2 * radius + 1, 16, 8, 16, 8).any(axis=(2, 4))
             out[j + 2, use] = live[iz, iy // 8, ix // 8]
 
     with ThreadPoolExecutor(4) as pool:
@@ -156,7 +175,9 @@ def gather(reader, coords, z):
     return out.reshape(4, -1, 9)
 
 
-def measure(reader, rows, fields, start, sim, segment, group=None):
+def measure(
+    reader, rows, fields, start, sim, segment, group=None, save_mode="coherent"
+):
     center = rows[1]
     z = int(center[0, 2])
     length = len(center)
@@ -167,6 +188,9 @@ def measure(reader, rows, fields, start, sim, segment, group=None):
     k, y, x = (coords // 32).transpose(2, 0, 1)
     k = k - start // 32
     if group is not None:
+        if save_mode not in fields:
+            raise ValueError("Missing support field")
+        group.attrs["mode"] = save_mode
         group.create_array("xyz", data=center)
         group.create_array("vectors", data=directions(rows))
     for mode, field in fields.items():
@@ -176,7 +200,7 @@ def measure(reader, rows, fields, start, sim, segment, group=None):
         for axis, sl in [("axial", slice(0, length)), ("normal", slice(length, None))]:
             signal = ct[sl]
             yes = live[sl]
-            if group is not None and mode == "guarded":
+            if group is not None and mode == save_mode:
                 branch = group.create_group(axis)
                 branch.create_array("ct", data=signal)
                 branch.create_array("active", data=yes)
@@ -198,7 +222,7 @@ def measure(reader, rows, fields, start, sim, segment, group=None):
             )
 
 
-def study(readers, store=None):
+def study(readers, store=None, save_mode="coherent"):
     for band, z, control, segments in TESTS:
         scan, a, b = BANDS[band]
         reader = readers[scan]
@@ -216,7 +240,9 @@ def study(readers, store=None):
                     group.attrs.update(
                         {"band": band, "source": scan.name, "pitch_um": scan.microns}
                     )
-                yield from measure(reader, rows, fields, start, sim, segment, group)
+                yield from measure(
+                    reader, rows, fields, start, sim, segment, group, save_mode
+                )
 
 
 def main():
@@ -224,6 +250,11 @@ def main():
     cli.add_argument("output", type=Path)
     cli.add_argument("--cache", type=Path, required=True)
     cli.add_argument("--offline", action="store_true")
+    cli.add_argument(
+        "--save-mode",
+        choices=("coherent", "guarded", "wide", "core", "reach"),
+        default="coherent",
+    )
     cli.add_argument(
         "--profiles",
         action="store_true",
@@ -240,7 +271,7 @@ def main():
     with (opts.output / "traces.csv").open("x", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(HEADER)
-        for row in study(readers, store):
+        for row in study(readers, store, opts.save_mode):
             writer.writerow(row)
             print(*row, flush=True)
 

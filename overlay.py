@@ -53,11 +53,11 @@ def repair_plane_stack(masked, source, labels):
 class Overlay:
     """Read entire aligned native tiles before serving a sub-selection."""
 
-    def __init__(self, source, mode="guarded", bands=None):
+    def __init__(self, source, mode="coherent", bands=None):
         self.source = source
         self.shape = tuple(source.shape)
         self.scan = source.scan
-        if mode not in ("guarded", "reach", "core", "wide"):
+        if mode not in ("guarded", "reach", "core", "wide", "coherent"):
             raise ValueError("Unknown support mode")
         self.mode = mode
         if bands is None:

@@ -166,6 +166,9 @@ class TestContour(unittest.TestCase):
             self.assertFalse((mask[:, 0] == 1).any())
             full = estimate(src, 65, 186, "reach")
             np.testing.assert_array_equal(mask, np.where(full == 3, 0, full))
+            new = estimate(src, 65, 186, "coherent")
+            self.assertTrue((new[mask == 1] == 1).all())
+            self.assertFalse((new == 3).any())
 
     def test_empty(self):
         empty = np.zeros((5, 5))
@@ -186,7 +189,7 @@ class TestContour(unittest.TestCase):
         class Reader:
             source = Inputs()
 
-            def strip(self, raw, z, y, x):
+            def strip(self, raw, z, y, x, radius=4):
                 slab = np.zeros((9, 128, 128), "u2" if raw else "u1")
                 if raw:
                     slab[:, :, 4:] = 30000

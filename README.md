@@ -6,9 +6,9 @@ The boundaries matter. At 7.91 µm, replacing chunk layers 33–35 would leave *
 
 ## Recover the edge of a sheet
 
-**[Five sections and the mask tests](EDGE.md)** · **[Surface profiles](EDGE.md#sample-a-surface)** · **[Native controls](results/native.csv)** · **[Fresh margin probes](results/new-panel.csv)**
+**[Rim recovery and nine-row strips](RIM.md)** · **[Five sections](EDGE.md)** · **[Native controls](results/rim-native.csv)** · **[160 reserved sites](results/rim-reserved.csv)**
 
-The new reader uses intact slices on both sides and texture in the original scan to estimate how far the missing mask extends. On 96 fresh, nine-plane tests near the edge it recovered **7,806,830** nonzero bytes exactly. A fixed wide margin recovered 5,621,080. The extra reach cost 519 incorrect additions in one of the 96 tests. Every change carries a reversible label.
+The reader checks the surviving outlines and local CT texture around the rim. On 160 reserved nine-plane controls it recovered **11,254,108** nonzero bytes exactly with zero wrong additions. A fixed wide margin recovered 8,110,059 with 6,325 wrong additions. Every change carries a reversible label. Use `--mode guarded` for the previous version.
 
 Review the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt) before accessing the scans. With Python 3.12, use the first command below to install dependencies. The second prints an estimate without making network requests. The third exports one volume with two labels and an offline viewer.
 

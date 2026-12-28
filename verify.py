@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from contour import STEP, Context, Forest, decide, preview_float
+from contour import STEP, Context, Forest, coherent, decide, preview_float
 from holdout import confirmation, locations
 from rescue import COARSE, FINE, SIDE
 from source import Remote
@@ -42,7 +42,9 @@ def surfaces(source, a, b):
         HERE / "models" / (source.scan.name.split("-")[0] + ".json"), source.scan
     )
     risk = forest.field(ctx)[1:-1]
-    return {k: decide(source.scan, ctx.core, risk, k) for k in MODES}
+    surfaces = {k: decide(source.scan, ctx.core, risk, k) for k in MODES}
+    surfaces["coherent"] = coherent(source.scan, ctx, risk)
+    return surfaces
 
 
 def evaluate(source, a, z0, z1, y, x, maps):

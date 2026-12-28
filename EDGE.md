@@ -1,5 +1,7 @@
 # How far can we repair a missing mask?
 
+This page records the original guarded rule. The [current default and new controls](RIM.md) extend that experiment.
+
 The same papyrus survives in an unmasked CT acquisition. Converting those measured intensities is straightforward. Finding where to stop is the hard part. Near the rim a misplaced boundary copies signal into holes or onto the surrounding material.
 
 ## A fresh test at the rim
@@ -22,7 +24,8 @@ The two control planes are immediately outside the blank interval at level 5. Th
 - `core` uses the interior distances of [PHerc1667 Bands](https://github.com/ckchmod/pherc1667-bands). Four preview cells at 7.91 µm and twenty at 3.24 µm are excluded from the edge.
 - `wide` uses a fixed four-cell exclusion at both resolutions.
 - `guarded` retains the interior. On the rim a separate small tree ensemble for each scan estimates the risk of copying masked-out material. Decisions use signed distances from both flanks, differences between raw and masked intensities at the flanks, and local CT density and texture at four scales. The coarse scan requires sustained support. The fine scan allows depth-dependent decisions when the surrounding tile also has support.
-- `reach` adds exploratory candidates for visual inspection. The viewer hides them initially.
+- `coherent` checks neighbouring evidence before extending the rim. This is the default.
+- `reach` adds exploratory candidates to guarded for visual inspection. The viewer hides them initially.
 
 The only input from the target masked slab during **application** is a veto. Any signal in the aligned native 128 × 128 plane protects the whole plane, even when a request covers a smaller area. The overlay is bounded by the five published intervals. The source byte always comes from the calibrated original at the same coordinate. No extrapolation supplies a missing voxel intensity. The boundary is an estimate at 32-voxel resolution.
 
