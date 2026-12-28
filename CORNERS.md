@@ -4,11 +4,11 @@ The outline of a roll can move through a missing interval. At one edge a 32³ ce
 
 * Use `refined` (default) for export. Deep inside a long fine-scan gap it withdraws some border additions.
 * Use `corners` to inspect a wider part of the middle of that gap. Both methods use the same local test near the ends.
-* Use `coherent` for the [previous release](RIM.md). All three retain the original interior.
+* Use [`coherent`](RIM.md) to select border voxels from neighbouring 32-voxel cells. All three retain the original interior.
 
 ## How far into a real gap can we follow a sheet?
 
-We followed [Wierenga's six registered traces](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/evidence/profiles.md). A profile needs signal in each of nine 8 × 8 neighbourhoods. A gap has no reference mask. These counts measure usable coverage.
+We followed [Wierenga's six registered traces](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/evidence/profiles.md). A profile needs signal in each of nine 8 × 8 neighbourhoods. The fraction of profiles meeting this criterion gives usable coverage in the gap.
 
 | Complete profiles | Requested | Bands interior | Wierenga Combined | Coherent | Refined |
 |---|---:|---:|---:|---:|---:|

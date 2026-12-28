@@ -1,6 +1,6 @@
 # Checking the outline of a missing layer
 
-A missing layer can cut a sheet at an angle. At the same XY position the sheet may be inside the scroll on one side of the gap and outside on the other. This optional mode takes the two surviving outlines and a small volume of the unmasked scan to decide which 16³ cubes to copy. The network never generates CT values.
+A missing layer can cut a sheet at an angle. At the same XY position the sheet may be inside the scroll on one side of the gap and outside on the other. This optional mode takes the two surviving outlines and a small volume of the unmasked scan to decide which 16³ cubes to copy. Each accepted voxel comes from the original scan.
 
 ## Try it locally
 
@@ -15,7 +15,7 @@ Open `part/index.html` or read the OME-Zarr crop. The illustration is an interio
 
 ## Matched test results
 
-Hide an intact interval and compare every proposed positive byte to the original. A mistake includes putting signal outside the mask. On each of the following panels both Refined and Context made zero wrong additions. In the mixed panels both methods use the same results for 7.91 µm. These are development comparisons.
+For each development panel we hid an intact interval and compared all proposed nonzero bytes with the original, counting signal outside the mask as an error. Refined and Context made zero wrong additions across the panels below. On mixed panels both use the same 7.91 µm results.
 
 | Nonzero bytes recovered | Refined | Context | Published Combined | Bands wide rule |
 |---|---:|---:|---:|---:|

@@ -1,30 +1,14 @@
-# Recovering the missing bands in PHerc1667
+# PHerc1667 Rescue
 
-Two masked CT scans of PHerc1667 have black bands through the interior of the scroll. The original 16-bit scans still show the sheets. This tool reads the corresponding voxels, applies the intensity window of each 8-bit scan and exports a registered OME-Zarr crop for tracing or extracting training patches.
+Five black bands interrupt two masked CT scans of PHerc1667. The original 16-bit scans still show the papyrus. Rescue reads those voxels at their native coordinates, applies the intensity window of the masked scan and exports a registered OME-Zarr crop. A support mask lets you switch between the published scan and the repair.
 
-The boundaries matter. At 7.91 µm, replacing chunk layers 33–35 would leave **two missing slices** at the start and overwrite **two good slices** at the end. At 3.24 µm the offset is four slices. See [the original report in villa #3146](https://github.com/ScrollPrize/villa/issues/3146).
+In [two tests on deliberately hidden slabs](#checks-on-real-ct), the recovered values matched all **14,680,064** published bytes. Across 110 development columns from both scans, the [edge recovery methods](CONTEXT.md) restored **269,682,968** nonzero bytes with no incorrect additions.
 
-## Read through the 7A gap
+[Generate the five examples](#inspect-a-repair) · [Recover a tile](#strict-interior-recovery) · [Check the edge](#recover-the-edge-of-a-sheet) · [Inspect ink traces](#read-through-the-7a-gap)
 
-**[Ink and blank comparisons](STROKES.md)** · [140 cubes](results/strokes-four.csv) · [Writing-face reconstruction](https://github.com/sqa2022/rectobridge/blob/main/FACE.md)
+## Inspect a repair
 
-We transferred 2,435 traces from a finer scan into the gap. With the same four-view ink detector, the interior rule exposes 83,932 local ink/blank pairs. The reading preview exposes 103,858. Average concordance across the 140 cubes rises from 66.04% to 70.07%. For a conservative CT export use the default below.
-
-## Recover the edge of a sheet
-
-[Read the six midpoint rows together](SPARSE.md) to get 632,682 CT and support samples with a choice of one to four donor reads per native chunk.
-
-**[Optional 3.24 µm model](CONTEXT.md)** · [Native review of suspect additions](results/context-review.csv)
-
-The [end review layer](ENDS.md) adds 61,216 exact voxels in two hard boundary controls. With `--ends`, the local reader can show and hide the new candidates in the real 3A gap. [Review the native tests](results/ends-review.csv) before using the layer.
-
-Use `--context local.npz` with a locally fitted model to follow an edge using the outlines and seven donor planes. On 110 control columns the two-scan pipeline recovers 269,682,968 exact positive bytes with zero wrong additions. On six difficult columns it recovers 6,660,216. On eight other columns the narrowing-outline check brings the total to 40,672,461, ahead of the Bands wide rule by 129,465. The [recipe](CONTEXT.md#try-it-locally) includes a reversible crop and the tests that led us to reject 49 risky cells.
-
-**[New edge tests](CORNERS.md)** · [Six difficult columns](results/edge-boundary.csv) · [Whole-slab diagnostics](results/edge-preview.csv) · [Five examples](EDGE.md)
-
-The reader can follow a receding edge in steps of 16 voxels. On six [boundary columns](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/BOUNDARY.md) the default `refined` mode recovers 6,533,523 correct nonzero bytes and makes no wrong additions. Across six real traces it supports 33,022 of 35,149 normal profiles. Use `--mode corners` to inspect a larger area in long gaps, or `--mode coherent` for the previous release. Every change carries a reversible label.
-
-Review the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt) before accessing the scans. With Python 3.12, use the first command below to install dependencies. The second prints an estimate without making network requests. The third exports one volume with two labels and an offline viewer.
+Use Python 3.12 and the [EduceLab scans](#data-and-license). The dry run estimates the download. The last command reads the required chunks and builds the viewer locally.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -32,15 +16,31 @@ python crop.py 791 --box 4158 4670 1664 1792 1664 1792 --output one.zarr --dry-r
 python crop.py 791 --box 4158 4670 1664 1792 1664 1792 --output one.zarr --cache .cache/overlay --view
 ```
 
-Open `one.zarr/index.html` locally. Set **Section** to XY and switch on **Highlight additions**. Click to read the source and native coordinate. The XZ and YZ cuts follow the selection. The complete local gallery, including all three Zarr channels, takes one command.
+Open `one.zarr/index.html`, select **XY** and enable **Highlight additions**. Click the sheet to see its native coordinates and the two perpendicular sections.
+
+To generate the gallery for all five bands, run
 
 ```sh
 python examples.py five --view --cache .cache/overlay
 ```
 
-The gallery checks ten reference digests and reads all five exported crops back from disk. Open `five/index.html` to navigate the bands. Add `--offline` with a populated cache and a fresh destination to replay.
+Open `five/index.html`. With a populated cache, add `--offline` and use a fresh output directory to regenerate the crops.
 
-### Read directly in Python
+## Recover the edge of a sheet
+
+The outline can move across a gap. The default `refined` mode follows the edge in 16-voxel steps. On [six boundary columns](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/BOUNDARY.md), it recovered 6,533,523 nonzero bytes without a wrong addition. On the 3.24 µm scan, the optional [context model](CONTEXT.md#try-it-locally) uses both outlines and seven source planes. It raised the count on the six columns to 6,660,216.
+
+- [Compare edge rules](CORNERS.md) on [six difficult columns](results/edge-boundary.csv) and [whole slabs](results/edge-preview.csv).
+- [Inspect the ends of the 3A gap](ENDS.md) with `--ends`. [Control results](results/ends-review.csv) · [Context review](results/context-review.csv)
+- [Read sparse rows](SPARSE.md) or [compare the five examples](EDGE.md).
+
+## Read through the 7A gap
+
+We transferred 2,435 ink and blank traces from a finer scan. With the same four-view detector on 140 cubes, the Reach preview supported 103,858 local ink/blank pairs, up from 83,932 with the Bands interior rule. Mean concordance rose from **66.04% to 70.07%**. Reach includes more of the rim and admits more false fills in the [masked controls](RIM.md).
+
+**[Ink and blank comparisons](STROKES.md)** · [140 cubes](results/strokes-four.csv) · [Writing-face reconstruction](https://github.com/sqa2022/rectobridge/blob/main/FACE.md)
+
+## Read directly in Python
 
 ```python
 import numpy as np
@@ -58,18 +58,18 @@ original = np.where(source, 0, intensity)
 print(np.count_nonzero(source))  # 6256519 in this snapshot
 ```
 
-The group has the native shape. Use bounded slices or point coordinates. A whole-array request can fetch terabytes. For simultaneous access to all channels use `reader.read(roi)`, `reader.blocks(roi)` or `reader.points(zyx)`. Local users can pass `source.Arrays(scan, masked0, raw0, masked5, raw5)` instead of `Remote`.
+The group has the native scan shape. Use bounded slices or point coordinates to avoid a multi-terabyte request. For joint channel reads, use `reader.read(roi)`, `reader.blocks(roi)` or `reader.points(zyx)`. For local arrays, replace `Remote` with `source.Arrays(scan, masked0, raw0, masked5, raw5)`.
 
 ## Strict interior recovery
 
-The original tool requires two exactly matching 64-plane flanks. To generate its 8 MiB example, run these commands from the repository root.
+Generate the 8 MiB interior example from the two archives with
 
 ```sh
 python -m pip install -r requirements.txt
 python rescue.py 7A 13 13 7A.zarr
 ```
 
-This reads the required chunks from the two source archives. Open `7A.zarr` in an OME-Zarr viewer or read the top-right section in Python.
+Open `7A.zarr` in an OME-Zarr viewer or read the middle XZ section in Python.
 
 ```python
 import zarr
@@ -98,11 +98,11 @@ Arguments are the band, **Y and X chunk indices** and a new output path. For a p
 | 3C | 3.24 µm | [11132, 11260) | 128 | (30,30), (35,27) |
 | 3D | 3.24 µm | [19324, 19580) | 256 | (30,30) |
 
-Use this for **interior tiles**. The original acquisition has no matching exterior mask. The tool rejects a nonblank target, any mismatch on either 64-slice flank, or a plane with less than 80% nonzero coverage after conversion. A missing chunk counts as a blank only for the masked scan and only wholly inside a gap. These checks cannot recover the outline of a mask that moves through a gap. Inspect any new site near the rim before using it.
+The interior solver requires a blank target, an exact match on both 64-slice flanks and at least 80% nonzero coverage on each converted plane. It treats a missing chunk as blank only inside a masked gap. For a changing outline, use the [edge reader](#recover-the-edge-of-a-sheet).
 
 ## How the intensities were recovered
 
-The two sources have different total depths. Rescaling z to fit would move the structures. The matched flanks instead support using identical level-0 coordinates at the tested sites.
+The [reported gaps](https://github.com/ScrollPrize/villa/issues/3146) start two slices before a chunk boundary at 7.91 µm and four slices before one at 3.24 µm. The solver uses the exact intervals above. Matching flanks give the same level-0 coordinates in both scans despite the difference in total depth.
 
 For each scan, `evaluate.py` uses only the 64 planes preceding the first test gap at the first tile to estimate its intensity window. It fits the centers of the unsaturated output bins against distinct raw intensities and searches the integer endpoints within four counts of the fit. One pair in each search matches every sampled bin.
 
@@ -115,7 +115,7 @@ For a raw voxel `v`, compute `floor(255 × (clip(v, low, high) − low) / (high 
 
 ## Checks on real CT
 
-Across the eight sites, all **16,777,216** flank voxels matched the published masked data, including zeros. The original scans returned **41,210,665** nonzero values in the 2,560 blank tile slices. That measures coverage. To measure accuracy, I hid intact slabs at two other locations and compared each recovered byte with the published value.
+At eight sites, all **16,777,216** flanking voxels matched the masked data, including zeros. Inside 2,560 blank tile slices the original scans supplied **41,210,665** nonzero values. To test accuracy we hid two intact slabs elsewhere and compared the restored values with the published bytes.
 
 | Held-out slab, z and (cy, cx) | Voxels | Blank MAE | Linear z MAE | High byte MAE | Recovered MAE | Wrong bytes |
 |---|---:|---:|---:|---:|---:|---:|
@@ -129,12 +129,12 @@ python -m unittest -v
 python evaluate.py --output reproduced
 ```
 
-The unit tests work offline. The evaluation downloads the test regions, re-estimates the windows, checks the gap edges, reads back each exported crop and verifies positions and values. [Measurements](results/measurements.json) include per-tile counts and SHA-256 digests of the contiguous array bytes. Tested on 27 December 2026 with Python 3.12, NumPy 2.5.3, Zarr 3.4.2 and Pillow 13.
+The unit tests run offline. The evaluation downloads the test regions and verifies the intensity windows, gap boundaries and exported crops. [Per-tile measurements and checksums](results/measurements.json)
 
 ## Data and license
 
 The [MIT license](LICENSE) covers the code. The CT data used here come from **EduceLab-Scrolls**, © EduceLab / University of Kentucky. Both [2023 PHerc1667 scans](https://scrollprize.org/data_browser/PHerc1667) are subject to the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt). Keep downloaded data and generated crops local unless you have written approval from Vesuvius Challenge to redistribute them.
 
-The local comparison uses [original 16-bit scans](https://dl.ash2txt.org/full-scrolls/Scroll4/PHerc1667.volpkg/volumes_zarr/) and [masked 8-bit scans](https://data.aws.ash2txt.org/samples/PHerc1667/volumes/). The five shared examples, control designs and baselines are credited in [the experiments](EDGE.md) and [notices](NOTICE.md).
+The local comparison uses [original 16-bit scans](https://dl.ash2txt.org/full-scrolls/Scroll4/PHerc1667.volpkg/volumes_zarr/) and [masked 8-bit scans](https://data.aws.ash2txt.org/samples/PHerc1667/volumes/). The five example regions, control designs and baselines are credited in [the experiments](EDGE.md) and [notices](NOTICE.md).
 
 Parsons, S., Parker, C. S., Chapman, C., Hayashida, M., & Seales, W. B. (2023). [EduceLab-Scrolls: Verifiable Recovery of Text from Herculaneum Papyri using X-ray CT](https://doi.org/10.48550/arXiv.2304.02084).

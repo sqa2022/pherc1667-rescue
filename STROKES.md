@@ -1,15 +1,15 @@
-# Can the CT in the gap distinguish ink from blank papyrus?
+# Ink and blank traces in the 7A gap
 
 [Per-cube measurements](results/strokes-four.csv) · [Single view](results/strokes-single.csv) · [Transfer](cross_scan.py) · [Scoring](stroke_test.py)
 
-A second scan shows writing across the missing band. We took traces from that scan, transferred their positions into the older one and scored them using only older CT. On sites inside each 128³ cube, how often does the [released Stos teacher](https://huggingface.co/scrollprize/stos) score an ink point above a blank point?
+We transferred ink and blank traces from a finer scan to the missing band and scored them on the restored 7.91 µm CT. Concordance measures how often the [released Stos teacher](https://huggingface.co/scrollprize/stos) ranks an ink point above a blank point in the same 128³ cube.
 
 | Input | Supported ink / 3,658 | Supported blank / 4,403 | Pairs scored / 105,153 | One view | Four views |
 |---|---:|---:|---:|---:|---:|
 | Published gap | 0 | 0 | 0 | 50.00% | 50.00% |
 | [Bands](https://github.com/ckchmod/pherc1667-bands) interior, local implementation | 3,044 | 3,584 | 83,932 | 65.70% | 66.04% |
 | Guarded | 3,168 | 3,836 | 87,889 | 65.90% | 66.50% |
-| Coherent, previous export | 3,289 | 3,914 | 91,184 | 65.83% | 66.41% |
+| Coherent | 3,289 | 3,914 | 91,184 | 65.83% | 66.41% |
 | Reach, reading preview | 3,628 | 4,379 | 103,858 | 69.05% | **70.07%** |
 | Entire windowed unmasked donor | 3,658 | 4,403 | 105,153 | 68.21% | 69.39% |
 
@@ -19,7 +19,7 @@ We inspected early results before choosing the four orientations. In the final b
 
 ## Hold the query positions fixed
 
-The [new default](CORNERS.md) supports 3,390 ink points and 4,062 blank points in these cubes. On the same 96,423 pairs, showing Stos only the exported CT gives **66.70%** four-view concordance. Giving Stos the wider Reach volume as context, then rejecting queries without Refined support, gives **68.31%**. Both scores include unavailable pairs as ties. In the final 64 cubes the means are 65.96% and 66.26%. This is a retrospective check. No extra voxel is added to the exported CT by the detector. [Per-cube scores](results/edge-strokes.csv)
+The [Refined export](CORNERS.md) supports 3,390 ink points and 4,062 blank points in these cubes. On the same 96,423 pairs, showing Stos only the exported CT gives **66.70%** four-view concordance. Giving Stos the wider Reach volume as context, then rejecting queries without Refined support, gives **68.31%**. Both scores include unavailable pairs as ties. In the final 64 cubes the means are 65.96% and 66.26%. This retrospective comparison changes only the detector input. [Per-cube scores](results/edge-strokes.csv)
 
 ## Where the positions came from
 
@@ -31,7 +31,7 @@ Of 826,247 points with published counterparts, 819,426 project successfully. Dif
 * For the detector keep the interior [4224, 4605), with all three local coordinates in [8, 116]. This leaves a margin around the stride-four field under all rotations. Retain every native cube with both classes. The 140 cubes cover 8,061 points on 595 traces from 12 segments.
 * Rotate each native cube by multiples of 90° in XY, carry the queries through the same rotations about voxel 63.5 and average the four logits. Require a nonzero value in the query's 8 × 8 XY tile at the nearest Z. Use the same checkpoint, crops and eligibility rule for every input.
 
-These are labels derived from finer-scan ink maps and a published reading. Stos training includes PHerc1667. The comparison measures the change in access to known evidence on one scroll. It does not establish a new reading or accuracy on unseen scrolls.
+The labels come from finer-scan ink maps and a published reading. Stos training includes PHerc1667, so this comparison measures recovery of known ink evidence on that scroll.
 
 ## Reproduce locally
 

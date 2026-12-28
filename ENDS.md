@@ -12,7 +12,7 @@ python crop.py 324 --context local.npz --ends --box 2272 2304 6656 6784 4608 473
 python crop.py 324 --context local.npz --ends --box 2272 2304 6144 6272 5760 5888 --cache cache --output edge-c --view
 ```
 
-Open each folder's `index.html`. Turn on **Include review candidates** and **Highlight additions**. Pink marks support label 3. The crops have 25,005, 27,296 and 3,879 new positive voxels. We read all three OME-Zarr volumes back and checked that zeroing exactly those labelled 3 reproduced Context byte for byte, including the four surviving planes. No reference mask exists inside a real gap. Treat the 56,180 values as candidates. The standard modes leave this layer off.
+Open each folder's `index.html`. Turn on **Include review candidates** and **Highlight additions**. Pink marks support label 3. The crops have 25,005, 27,296 and 3,879 new positive voxels. These 56,180 candidates form an optional layer. Zeroing the voxels labelled 3 restores the Context export byte for byte in all three volumes.
 
 ## Which cells are eligible?
 

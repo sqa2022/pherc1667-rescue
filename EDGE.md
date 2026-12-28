@@ -27,7 +27,7 @@ The two control planes are immediately outside the blank interval at level 5. Th
 - `coherent` checks neighbouring evidence before extending the rim. The default `refined` and the wider `corners` subdivide cells at the edge. See [the decision rule](CORNERS.md).
 - `reach` adds exploratory candidates to guarded for visual inspection. The viewer hides them initially.
 
-The only input from the target masked slab during **application** is a veto. Any signal in the aligned native 128 × 128 plane protects the whole plane, even when a request covers a smaller area. The overlay is bounded by the five published intervals. The source byte always comes from the calibrated original at the same coordinate. No extrapolation supplies a missing voxel intensity. The base preview has 32-voxel cells. Refined and Corners accept individual 16-voxel octants.
+The only input from the target masked slab during **application** is a veto. Any signal in the aligned native 128 × 128 plane protects the whole plane, even when a request covers a smaller area. The overlay is bounded by the five published intervals. The source byte always comes from the calibrated original at the same coordinate. The base preview has 32-voxel cells. Refined and Corners accept individual 16-voxel octants.
 
 The addition map is binary. The support map uses 0 for unchanged, 1 for interior, 2 for contour and 3 for optional review. A measured zero stays unchanged. Masking out 3 exactly recovers guarded output from a reach crop. Masking out all additions recovers the input.
 
@@ -70,7 +70,7 @@ Guarded's small net gain over combined spans two segments. On 20240304161941 it 
 
 Open `tracks/profiles.zarr` by segment ID. Each group holds native XYZ and unit vectors. The axial and normal subgroups contain `ct`, `zyx`, `active` and the proposed `support` class for each slot, including measured zeros. For arbitrary points, call `profiles.sample(reader, xyz, vectors)` with N × 3 arrays. This general overlay path returns the actual change labels.
 
-As an external check we sampled the centers in [nerln's letter placements](https://github.com/nerln/pherc1667-letters) with continuous 7.91 µm Z in [4222,4606). Of 131 segment rows, the published volume had no nonzero centers. Core and wide gave 89, guarded 99 and reach 127. At a CT threshold of 64 the counts were 56, 56, 64 and 85. These measure available CT at existing registrations. They do not count recognized letters. See [credits and terms](NOTICE.md).
+As an external check we sampled the centers in [nerln's letter placements](https://github.com/nerln/pherc1667-letters) with continuous 7.91 µm Z in [4222,4606). Of 131 segment rows, the published volume had no nonzero centers. Core and wide gave 89, guarded 99 and reach 127. At a CT threshold of 64 the counts were 56, 56, 64 and 85. Each count measures CT coverage at existing letter coordinates. See [credits and terms](NOTICE.md).
 
 ## Replay
 

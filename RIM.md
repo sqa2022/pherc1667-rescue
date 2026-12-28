@@ -1,6 +1,6 @@
 # Recovering a receding edge
 
-A missing mask often crosses a real hollow in the papyrus. A confident decision in one 32-voxel cell can put CT into the hollow. The `coherent` rule preceding [Refined](CORNERS.md) looks at neighbouring cells before admitting a border voxel. It preserves the [Bands](https://github.com/ckchmod/pherc1667-bands) interior. No missing intensity is synthesized.
+A missing mask often crosses a real hollow in the papyrus. A confident decision in one 32-voxel cell can put CT into the hollow. The `coherent` rule preceding [Refined](CORNERS.md) looks at neighbouring cells before admitting a border voxel. It preserves the [Bands](https://github.com/ckchmod/pherc1667-bands) interior.
 
 At 7.91 µm the rule withdraws a shallow extension next to a positive risk score in the same plane. A quiet 3 × 3 × 3 neighbourhood with low mean risk permits a small extra extension. At 3.24 µm the neighbourhood criterion applies where the two surviving boundaries differ by over eight preview cells. The fitted trees are unchanged. [Implementation](contour.py) · [Original decision rules](EDGE.md).
 

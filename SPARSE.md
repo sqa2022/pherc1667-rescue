@@ -20,7 +20,7 @@ Use the [local fit](CONTEXT.md) for the measured coverage. Omit `--context` for 
 | Context, limit 2 | 1,814 | 275,024,558 | 65,835 |
 | Context, limit 4 | 2,428 | 263,515,838 | 65,835 |
 
-These are request budgets from replay on archived CT ranges. The table follows the Quick convention of counting the same 30 reads and 2,534,622 bytes for the source VCPS in each row. The command prints actual logical range counts including its own VCPS reads, with different header sizes. Neither column estimates elapsed network time. Request counts include absent masked chunks with zero payload. Metadata, training a model, cache writes and retries are excluded.
+These are request budgets from replay on archived CT ranges. The table follows the Quick convention of counting the same 30 reads and 2,534,622 bytes for the source VCPS in each row. The command prints actual logical range counts including its own VCPS reads, with different header sizes. Request counts include absent masked chunks with zero payload. Metadata, training a model, cache writes and retries are excluded.
 
 Both readers apply their own support rules. The slot-by-slot test compares the reduced reads to full-strip sampling with **our own** rule. At all three limits, the CT byte and active flag matched in all 632,682 slots. In a separate replay on the intact control rows at limit 1 all 70,298 profiles were complete, with zero positive-byte errors and zero false active flags.
 
