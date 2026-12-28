@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PHerc1667 · inspect a recovered section</title>
+<style>
+*{box-sizing:border-box}body{max-width:1320px;padding:1.6rem;margin:auto;color:#131313;background:white;font:16px/1.45 system-ui,sans-serif}
+header,.bar,footer{display:flex;gap:.85rem;align-items:center;flex-wrap:wrap}
+header{border-bottom:2px solid;padding-bottom:1rem;justify-content:space-between}
+h1{font:500 clamp(30px,4.6vw,57px)/1 Georgia,serif;margin:0}p,figure{margin:0}
+#pitch,output,.key{font:14px/1.45 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.bar{padding:1rem 0}button,select{font:inherit;border:1px solid;border-radius:5px;padding:.35rem .8rem;color:inherit;background:white}
+button{cursor:pointer}button:hover,button:focus-visible{background:#111;color:white}input{accent-color:#111}input[type=range]{min-width:9rem;flex:1}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+canvas{display:block;background:#141414;max-width:100%;width:100%;height:auto;max-height:56vh;object-fit:contain;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+figcaption{font-weight:650;padding:.4rem 0}footer{border-top:1px solid;margin-top:1rem;padding-top:1rem;justify-content:space-between}
+.key{padding:.6em 0}small{display:block;margin-top:2rem;color:#444}
+@media(max-width:700px){body{padding:12px}main{grid-template-columns:1fr}canvas{max-height:34vh}.bar{gap:.5rem}}
+</style>
+<header><h1>PHerc. 1667</h1><span id="pitch"></span></header>
+<div class="bar">
+<label>Section <select id="axis"><option value="0">XY</option><option value="1" selected>XZ</option><option value="2">YZ</option></select></label>
+<button id="prev" aria-label="Previous slice">−</button>
+<input id="depth" aria-label="Slice" type="range" min="0" value="0">
+<button id="next" aria-label="Next slice">+</button>
+<output id="place"></output>
+</div>
+<main>
+<figure><figcaption>Published scan</figcaption><canvas id="original"></canvas></figure>
+<figure><figcaption>Recovered section</figcaption><canvas id="result"></canvas></figure>
+</main>
+<div class="bar">
+<label><input type="checkbox" id="overlay"> Highlight additions</label>
+<label><input type="checkbox" id="edge" checked> Include contour model</label>
+<label id="reviewToggle" hidden><input type="checkbox" id="review"> Include review candidates</label>
+<label>Contrast <input id="contrast" type="range" min="1" max="4" step=".1" value="2"></label>
+</div>
+<footer><output id="count"></output><output id="pixel">Select a point to inspect its source.</output></footer>
+<div class="key" id="key" hidden>Blue · interior &nbsp; Amber · contour &nbsp; Pink · review</div>
+<small>Private local view · EduceLab-Scrolls, EduceLab / University of Kentucky. Values are measured CT samples. The mask boundary is estimated.</small>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const nameOf=['published','interior','contour','review'];
+async function inflate(text){
+ const bytes=Uint8Array.from(atob(text),s=>s.charCodeAt(0));
+ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+}
+async function start(){
+ if(!data){el('count').textContent='Run crop.py with --view to populate this template.';return}
+ const {shape,origin,pitch}=data;
+ const [ct,mask]=await Promise.all([inflate(data.ct),inflate(data.labels)]);
+ if(ct.length!==shape[0]*shape[1]*shape[2]||ct.length!==mask.length)throw Error('Damaged volume');
+ el('pitch').textContent=pitch+' μm  /  '+shape.join(' × ')+' voxels';
+ el('reviewToggle').hidden=!mask.includes(3);
+ let a,b,c,w,h;
+ const coords=shape.map(n=>Math.floor(n/2)),slider=el('depth');
+ const canvases=[el('original'),el('result')];
+ function address(i,j){
+  const q=[0,0,0];q[a]=coords[a];q[b]=i;q[c]=j;return (q[0]*shape[1]+q[1])*shape[2]+q[2];
+ }
+ function render(){
+  coords[a]=Number(slider.value);
+  el('place').textContent='ZYX'[a]+' '+(origin[a]+coords[a]);
+  const gain=Number(el('contrast').value);
+  const highlight=el('overlay').checked;
+  const on=[true,true,el('edge').checked,el('review').checked];
+  el('key').hidden=!highlight;
+  const images=canvases.map(canvas=>canvas.getContext('2d').createImageData(w,h));
+  let added=0,margin=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const k=address(x,y),label=mask[k],v=Math.min(255,ct[k]*gain),pos=4*(y*w+x);
+   if(label&&on[label]){added++;if(label>=2)margin++}
+   for(let j=0;j<2;j++){
+    const out=images[j].data,gray=label&&(!j||!on[label])?0:v;
+    out[pos]=out[pos+1]=out[pos+2]=gray;out[pos+3]=255;
+    if(highlight&&j&&label&&on[label]){
+     if(label===1){out[pos]=gray*.55;out[pos+1]=75+.7*gray;out[pos+2]=125+.52*gray}
+     if(label===2){out[pos]=175+.35*gray;out[pos+1]=91+.6*gray;out[pos+2]=gray*.34}
+     if(label===3){out[pos]=175+.35*gray;out[pos+1]=gray*.4;out[pos+2]=116+.45*gray}
+    }
+   }
+  }
+  canvases.forEach((canvas,i)=>canvas.getContext('2d').putImageData(images[i],0,0));
+  el('count').textContent=added.toLocaleString('en')+' additions · '+margin.toLocaleString('en')+' near the boundary';
+ }
+ function change(){
+  a=+el('axis').value;[b,c]=[[2,1],[0,2],[0,1]][a];w=shape[b];h=shape[c];
+  for(const canvas of canvases){canvas.width=w;canvas.height=h}
+  slider.max=shape[a]-1;slider.value=coords[a];render();
+ }
+ function inspect(e){
+  const box=e.target.getBoundingClientRect(),scale=Math.min(box.width/w,box.height/h);
+  let x=Math.floor((e.clientX-box.x-box.width/2)/scale+w/2),y=Math.floor((e.clientY-box.y-box.height/2)/scale+h/2);
+  if(x<0||y<0||x>=w||y>=h)return;
+  const k=address(x,y);coords[b]=x;coords[c]=y;
+  el('pixel').textContent='ZYX '+coords.map((p,i)=>p+origin[i]).join(', ')+' · '+nameOf[mask[k]]+' · CT '+ct[k];
+ }
+ el('axis').onchange=change;
+ for(const id of ['overlay','contrast','edge','review','depth'])el(id).oninput=render;
+ for(const canvas of canvases)canvas.onpointerdown=inspect;
+ el('prev').onclick=()=>{slider.stepDown();render()};
+ el('next').onclick=()=>{slider.stepUp();render()};
+ change();
+}
+start().catch(e=>{el('count').textContent=e.message;throw e});
+</script>
+</html>

@@ -4,13 +4,51 @@ Two masked CT scans of PHerc1667 have black bands through the interior of the sc
 
 The boundaries matter. At 7.91 µm, replacing chunk layers 33–35 would leave **two missing slices** at the start and overwrite **two good slices** at the end. At 3.24 µm the offset is four slices. See [the original report in villa #3146](https://github.com/ScrollPrize/villa/issues/3146).
 
-![Native-resolution sections showing all five gaps and the same sections recovered from the originals](results/sections.png)
+## Recover the edge of a sheet
 
-Each row cuts through the center of the first tile listed below. Both sides use the same grayscale range. The ticks mark the measured edges of each gap.
+**[Five sections and the mask tests](EDGE.md)** · **[Surface profiles](EDGE.md#sample-a-surface)** · **[Native controls](results/native.csv)** · **[Fresh margin probes](results/new-panel.csv)**
 
-## Reproduce the 7A crop locally
+The new reader uses intact slices on both sides and texture in the original scan to estimate how far the missing mask extends. On 96 fresh, nine-plane tests near the edge it recovered **7,806,830** nonzero bytes exactly. A fixed wide margin recovered 5,621,080. The extra reach cost 519 incorrect additions in one of the 96 tests. Every change carries a reversible label.
 
-Review the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt) before accessing the scans. To generate the 8 MiB example shown in the first row, run these commands from the repository root with Python 3.12.
+Review the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt) before accessing the scans. With Python 3.12, use the first command below to install dependencies. The second prints an estimate without making network requests. The third exports one volume with two labels and an offline viewer.
+
+```sh
+python -m pip install -r requirements.txt
+python crop.py 791 --box 4158 4670 1664 1792 1664 1792 --output one.zarr --dry-run
+python crop.py 791 --box 4158 4670 1664 1792 1664 1792 --output one.zarr --cache .cache/overlay --view
+```
+
+Open `one.zarr/index.html` locally. Set **Section** to XY and switch on **Highlight additions**. Click to read the source and native coordinate. The XZ and YZ cuts follow the selection. The complete local gallery, including all three Zarr channels, takes one command.
+
+```sh
+python examples.py five --view --cache .cache/overlay
+```
+
+The gallery checks ten reference digests and reads all five exported crops back from disk. Open `five/index.html` to navigate the bands. Add `--offline` with a populated cache and a fresh destination to replay.
+
+### Read directly in Python
+
+```python
+import numpy as np
+from overlay import Overlay
+from rescue import COARSE
+from source import Remote
+from virtual import open_zarr
+
+reader = Overlay(Remote(COARSE, ".cache/overlay"))
+g = open_zarr(reader)
+roi = np.s_[4158:4670, 1664:1792, 1664:1792]
+intensity = g["0"][roi]
+source = g["labels/support/0"][roi]
+original = np.where(source, 0, intensity)
+print(np.count_nonzero(source))  # 6256519 in this snapshot
+```
+
+The group has the native shape. Use bounded slices or point coordinates. A whole-array request can fetch terabytes. For simultaneous access to all channels use `reader.read(roi)`, `reader.blocks(roi)` or `reader.points(zyx)`. Local users can pass `source.Arrays(scan, masked0, raw0, masked5, raw5)` instead of `Remote`.
+
+## Strict interior recovery
+
+The original tool requires two exactly matching 64-plane flanks. To generate its 8 MiB example, run these commands from the repository root.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -23,7 +61,7 @@ This reads the required chunks from the two source archives. Open `7A.zarr` in a
 import zarr
 
 group = zarr.open_group("7A.zarr", mode="r")
-tile = group["0"][:]                           # z, y, x = 512, 128, 128
+tile = group["0"][:]  # z, y, x = 512, 128, 128
 origin = group.attrs["recovery"]["origin_zyx"]  # [4158, 1664, 1664]
 section = tile[:, 64, :].T
 ```
@@ -83,6 +121,6 @@ The unit tests work offline. The evaluation downloads the test regions, re-estim
 
 The [MIT license](LICENSE) covers the code. The CT data used here come from **EduceLab-Scrolls**, © EduceLab / University of Kentucky. Both [2023 PHerc1667 scans](https://scrollprize.org/data_browser/PHerc1667) are subject to the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt). Keep downloaded data and generated crops local unless you have written approval from Vesuvius Challenge to redistribute them.
 
-The comparison figure uses sections from the [original 16-bit scans](https://dl.ash2txt.org/full-scrolls/Scroll4/PHerc1667.volpkg/volumes_zarr/) and [masked 8-bit scans](https://data.aws.ash2txt.org/samples/PHerc1667/volumes/).
+The local comparison uses [original 16-bit scans](https://dl.ash2txt.org/full-scrolls/Scroll4/PHerc1667.volpkg/volumes_zarr/) and [masked 8-bit scans](https://data.aws.ash2txt.org/samples/PHerc1667/volumes/). The five shared examples, control designs and baselines are credited in [the experiments](EDGE.md) and [notices](NOTICE.md).
 
 Parsons, S., Parker, C. S., Chapman, C., Hayashida, M., & Seales, W. B. (2023). [EduceLab-Scrolls: Verifiable Recovery of Text from Herculaneum Papyri using X-ray CT](https://doi.org/10.48550/arXiv.2304.02084).
