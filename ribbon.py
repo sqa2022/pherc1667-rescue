@@ -9,6 +9,7 @@ import numpy as np
 import tifffile
 import zarr
 
+from contour import STEP, sample, stride
 from profiles import directions, locations
 from rescue import BANDS
 from source import Remote
@@ -54,10 +55,9 @@ def export(reader, segment, center, start, fields, left, right, out, control):
     raw, ref, active, known = [
         x.reshape(q.shape[:-1]) for x in (raw, ref, active, known)
     ]
-    z, y, x = np.moveaxis(q // 32, -1, 0)
-    z = z - start // 32
-    shape = next(iter(fields.values())).shape
-    if z.min() < 0 or z.max() >= shape[0]:
+    depth = min(field.shape[0] * stride(mode) for mode, field in fields.items())
+    z = q[..., 0] - (start // STEP) * STEP
+    if z.min() < 0 or z.max() >= depth:
         raise ValueError("Sampling outside the band")
     out.mkdir(parents=True, exist_ok=False)
     write_grid(
@@ -79,7 +79,7 @@ def export(reader, segment, center, start, fields, left, right, out, control):
     root.create_array("zyx", data=q)
     distinct = (np.diff(q, axis=-2) != 0).any(-1).all(-1)
     for name, field in fields.items():
-        allowed = field[z, y, x]
+        allowed = sample(field, name, start, q)
         signal = np.where(allowed, raw, 0)
         supported = active.astype(bool) & (allowed > 0)
         group = root.create_group(name)

@@ -7,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
-from contour import shared_core
+from contour import shared_core, stride
 from rescue import COARSE, FINE, SIDE
 from source import Remote
 from traces import Ranges
-from verify import plan, surfaces
+from verify import plan, surfaces, tile_mask
 
 
 def positions(source):
@@ -61,10 +61,11 @@ def study(reader, cases=None):
                 fields = surfaces(source, a, b)
                 previous = a, b
             ref, donor = inputs
-            k = np.arange(z - 4, z + 5) // 32 - a // 32
+            planes = np.arange(z - 4, z + 5)
             for mode, field in fields.items():
-                active = field[k, 4 * y : 4 * y + 4, 4 * x : 4 * x + 4] > 0
-                hit = active.repeat(32, 1).repeat(32, 2) & (donor > 0)
+                step = stride(mode)
+                active = tile_mask(field, mode, a, planes, y, x)
+                hit = active.repeat(step, 1).repeat(step, 2) & (donor > 0)
                 right = np.count_nonzero(hit & (donor == ref))
                 wrong = np.count_nonzero(hit & (donor != ref))
                 yield (

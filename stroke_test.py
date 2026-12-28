@@ -10,6 +10,7 @@ from overlay import Overlay
 from rescue import COARSE, SIDE
 
 MODES = ("before", "core", "guarded", "coherent", "reach", "donor")
+EDGE_MODES = ("refined", "context")
 
 
 def paired_tiles(positions, ink, margin=8):
@@ -86,11 +87,18 @@ def four_views(predict):
     return averaged
 
 
+def restrict(scores, cube, points):
+    """Allow wider context at inference, but require support at each query."""
+    active = validity(cube)[tuple(np.floor(points + 0.5).astype(int).T)]
+    return np.where(active, scores, np.nan)
+
+
 def evaluate(source, positions, ink, predict, modes=MODES):
     """Do not send ink labels, trace IDs or high-resolution images to Stos."""
-    readers = {
-        mode: Overlay(source, mode) for mode in modes if mode not in ("before", "donor")
-    }
+    required = set(modes) - {"before", "donor", "context"}
+    if "context" in modes:
+        required.update(("refined", "reach"))
+    readers = {mode: Overlay(source, mode) for mode in required}
     for key, idx in paired_tiles(positions, ink):
         same = []
         for mode in modes:
@@ -98,12 +106,18 @@ def evaluate(source, positions, ink, predict, modes=MODES):
                 cube = source.tile(False, key)
             elif mode == "donor":
                 cube = source.scan.window(source.tile(True, key))
+            elif mode == "context":
+                cube = readers["reach"].block(key).after
             else:
                 cube = readers[mode].block(key).after
             scores = next((s for c, s in same if np.array_equal(c, cube)), None)
             if scores is None:
                 scores = score_tile(cube, positions[idx] % SIDE, predict)
                 same.append((cube, scores))
+            if mode == "context":
+                scores = restrict(
+                    scores, readers["refined"].block(key).after, positions[idx] % SIDE
+                )
             yield key, mode, idx, scores
 
 
@@ -134,11 +148,11 @@ def detector(api, checkpoint, device="cpu"):
     return predict
 
 
-def run(source, selection, predict, out):
+def run(source, selection, predict, out, modes=MODES):
     positions, ink = selection["positions"], selection["ink"]
     writer = None
     with Path(out).open("x", newline="") as f:
-        for key, mode, idx, scores in evaluate(source, positions, ink, predict):
+        for key, mode, idx, scores in evaluate(source, positions, ink, predict, modes):
             row = dict(
                 tile="-".join(map(str, key)), mode=mode, **comparison(scores, ink[idx])
             )
@@ -161,9 +175,20 @@ if __name__ == "__main__":
     cli.add_argument("--offline", action="store_true")
     cli.add_argument("--device", default="cpu")
     cli.add_argument("--single", action="store_true")
+    cli.add_argument(
+        "--edge",
+        action="store_true",
+        help="Score refined with and without wider context",
+    )
     args = cli.parse_args()
     predict = detector(stos_model, args.weights, args.device)
     if not args.single:
         predict = four_views(predict)
     with np.load(args.selection) as selection:
-        run(Remote(COARSE, args.cache, args.offline), selection, predict, args.out)
+        run(
+            Remote(COARSE, args.cache, args.offline),
+            selection,
+            predict,
+            args.out,
+            EDGE_MODES if args.edge else MODES,
+        )

@@ -1,6 +1,6 @@
 # Recovering a receding edge
 
-A missing mask often crosses a real hollow in the papyrus. A confident decision in one 32-voxel cell can put CT into the hollow. The default `coherent` rule looks at neighbouring cells before admitting a border voxel. It preserves the [Bands](https://github.com/ckchmod/pherc1667-bands) interior. No missing intensity is synthesized.
+A missing mask often crosses a real hollow in the papyrus. A confident decision in one 32-voxel cell can put CT into the hollow. The `coherent` rule preceding [Refined](CORNERS.md) looks at neighbouring cells before admitting a border voxel. It preserves the [Bands](https://github.com/ckchmod/pherc1667-bands) interior. No missing intensity is synthesized.
 
 At 7.91 µm the rule withdraws a shallow extension next to a positive risk score in the same plane. A quiet 3 × 3 × 3 neighbourhood with low mean risk permits a small extra extension. At 3.24 µm the neighbourhood criterion applies where the two surviving boundaries differ by over eight preview cells. The fitted trees are unchanged. [Implementation](contour.py) · [Original decision rules](EDGE.md).
 
@@ -59,6 +59,6 @@ python new_panel.py replay.csv --cache .cache/overlay
 python verify.py native.csv --cache .cache/overlay
 ```
 
-The strip exporter uses eleven uncut VCPS rows to differentiate across both ends. It writes the nine central rows as TIFXYZ and a Zarr store with XYZ, normals, sample coordinates in ZYX order, and CT, support classes and occupancy for each mode. The two leading direction indices are axial and normal. Use `--span 6178 6370` for just the second window. The single-line exporter saves coherent by default. Select `--save-mode guarded` to reproduce the earlier arrays.
+The strip exporter uses eleven uncut VCPS rows to differentiate across both ends. It writes the nine central rows as TIFXYZ and a Zarr store with XYZ, normals, sample coordinates in ZYX order, and CT, support classes and occupancy for each mode. The two leading direction indices are axial and normal. Use `--span 6178 6370` for just the second window. Select `--save-mode coherent` to reproduce these arrays or `--save-mode guarded` for the first release.
 
 Keep the surface exports, CT samples and cache local. See [credits](NOTICE.md) and [source data terms](https://dl.ash2txt.org/LICENSE.txt).

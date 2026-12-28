@@ -37,7 +37,7 @@ class TestOverlay(unittest.TestCase):
     def setUp(self):
         self.src = Inputs()
         self.reader = Overlay(self.src, bands=[(120, 135)])
-        self.reader.support[120, 135] = np.full((2, 5, 5), 2, "u1")
+        self.reader.support[120, 135] = np.full((4, 10, 10), 2, "u1")
 
     def test_partial_requested_plane_protected_by_signal_outside_roi(self):
         r = self.reader.read(np.s_[119:136, 117:143, 125:131])

@@ -21,7 +21,7 @@ def centers(source, table):
     z = p[:, 0]
     # Select on the published continuous coordinate, then sample nearest.
     coords = np.floor(p[(z >= a) & (z < b)] + 0.5).astype(int)
-    for mode in (*MODES, "coherent"):
+    for mode in (*MODES, "coherent", "refined"):
         patch = Overlay(source, mode).points(coords)
         yield (
             mode,

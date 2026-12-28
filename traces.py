@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 import zarr
 
+from contour import sample
 from profiles import directions, locations
 from rescue import BANDS, COARSE, FINE, SIDE
 from source import Remote
@@ -175,9 +176,7 @@ def gather(reader, coords, z, radius=4):
     return out.reshape(4, -1, 9)
 
 
-def measure(
-    reader, rows, fields, start, sim, segment, group=None, save_mode="coherent"
-):
+def measure(reader, rows, fields, start, sim, segment, group=None, save_mode="refined"):
     center = rows[1]
     z = int(center[0, 2])
     length = len(center)
@@ -185,8 +184,6 @@ def measure(
     raw, ref, active, known = gather(reader, coords, z)
     if not sim and known.any():
         raise ValueError("The archive now contains signal at a real test site")
-    k, y, x = (coords // 32).transpose(2, 0, 1)
-    k = k - start // 32
     if group is not None:
         if save_mode not in fields:
             raise ValueError("Missing support field")
@@ -194,7 +191,7 @@ def measure(
         group.create_array("xyz", data=center)
         group.create_array("vectors", data=directions(rows))
     for mode, field in fields.items():
-        allowed = field[k, y, x]
+        allowed = sample(field, mode, start, coords)
         ct = np.where(allowed, raw, 0).astype("u1")
         live = active.astype(bool) & (allowed > 0)
         for axis, sl in [("axial", slice(0, length)), ("normal", slice(length, None))]:
@@ -222,7 +219,7 @@ def measure(
             )
 
 
-def study(readers, store=None, save_mode="coherent"):
+def study(readers, store=None, save_mode="refined"):
     for band, z, control, segments in TESTS:
         scan, a, b = BANDS[band]
         reader = readers[scan]
@@ -252,8 +249,8 @@ def main():
     cli.add_argument("--offline", action="store_true")
     cli.add_argument(
         "--save-mode",
-        choices=("coherent", "guarded", "wide", "core", "reach"),
-        default="coherent",
+        choices=("coherent", "guarded", "wide", "core", "reach", "refined", "corners"),
+        default="refined",
     )
     cli.add_argument(
         "--profiles",

@@ -9,13 +9,17 @@ A second scan shows writing across the missing band. We took traces from that sc
 | Published gap | 0 | 0 | 0 | 50.00% | 50.00% |
 | [Bands](https://github.com/ckchmod/pherc1667-bands) interior, local implementation | 3,044 | 3,584 | 83,932 | 65.70% | 66.04% |
 | Guarded | 3,168 | 3,836 | 87,889 | 65.90% | 66.50% |
-| Coherent, default export | 3,289 | 3,914 | 91,184 | 65.83% | 66.41% |
+| Coherent, previous export | 3,289 | 3,914 | 91,184 | 65.83% | 66.41% |
 | Reach, reading preview | 3,628 | 4,379 | 103,858 | 69.05% | **70.07%** |
 | Entire windowed unmasked donor | 3,658 | 4,403 | 105,153 | 68.21% | 69.39% |
 
-Every cube counts once. For each ink/blank pair within that cube, a win earns one and a loss earns zero. A tie or an unavailable measurement earns half. Under four views, reach improves on core in 25 cubes, ties in 104 and loses in 11. Weighting by the number of pairs instead gives 64.39% for core, 68.19% for reach and 68.27% for the donor. The default remains coherent because reach admits more false fills on [hidden intact slices](RIM.md).
+Every cube counts once. For each ink/blank pair within that cube, a win earns one and a loss earns zero. A tie or an unavailable measurement earns half. Under four views, reach improves on core in 25 cubes, ties in 104 and loses in 11. Weighting by the number of pairs instead gives 64.39% for core, 68.19% for reach and 68.27% for the donor. Use Reach for reading. It admits more false fills on [hidden intact slices](RIM.md).
 
 We inspected early results before choosing the four orientations. In the final block layer (Z index 35, 64 cubes), kept aside for that choice, four-view scores are 64.41% on core, 65.98% on coherent, 66.87% on reach and 66.61% on the donor. All layers share the same scroll and can share sheets and strokes.
+
+## Hold the query positions fixed
+
+The [new default](CORNERS.md) supports 3,390 ink points and 4,062 blank points in these cubes. On the same 96,423 pairs, showing Stos only the exported CT gives **66.70%** four-view concordance. Giving Stos the wider Reach volume as context, then rejecting queries without Refined support, gives **68.31%**. Both scores include unavailable pairs as ties. In the final 64 cubes the means are 65.96% and 66.26%. This is a retrospective check. No extra voxel is added to the exported CT by the detector. [Per-cube scores](results/edge-strokes.csv)
 
 ## Where the positions came from
 
@@ -37,6 +41,7 @@ In addition to the repository requirements, install PyArrow and CPU PyTorch. Use
 python cross_scan.py ink_strokes_2.399um.parquet ink_strokes_7.91um.parquet segments selection.npz --fetch
 python stroke_test.py selection.npz stos-25.57m-linear-fs4.pt four.csv --cache cache
 python stroke_test.py selection.npz stos-25.57m-linear-fs4.pt single.csv --cache cache --offline --single
+python stroke_test.py selection.npz stos-25.57m-linear-fs4.pt edge.csv --cache cache --offline --edge
 python -m unittest test_strokes
 ```
 

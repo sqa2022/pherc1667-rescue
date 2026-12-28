@@ -7,7 +7,7 @@ from threading import Lock
 
 import numpy as np
 
-from contour import STEP, estimate
+from contour import STEP, estimate, stride
 from rescue import BANDS, SIDE
 
 
@@ -53,11 +53,19 @@ def repair_plane_stack(masked, source, labels):
 class Overlay:
     """Read entire aligned native tiles before serving a sub-selection."""
 
-    def __init__(self, source, mode="coherent", bands=None):
+    def __init__(self, source, mode="refined", bands=None):
         self.source = source
         self.shape = tuple(source.shape)
         self.scan = source.scan
-        if mode not in ("guarded", "reach", "core", "wide", "coherent"):
+        if mode not in (
+            "guarded",
+            "reach",
+            "core",
+            "wide",
+            "coherent",
+            "refined",
+            "corners",
+        ):
             raise ValueError("Unknown support mode")
         self.mode = mode
         if bands is None:
@@ -107,9 +115,10 @@ class Overlay:
                 continue
             if (a, b) not in self.support:
                 self.support[a, b] = estimate(source, a, b, self.mode)
-            iz = np.arange(low, high) // STEP - a // STEP
-            iy = (y + np.arange(extent[1])) // STEP
-            ix = (x + np.arange(extent[2])) // STEP
+            step = stride(self.mode)
+            iz = np.arange(low, high) // step - (a // STEP) * (STEP // step)
+            iy = (y + np.arange(extent[1])) // step
+            ix = (x + np.arange(extent[2])) // step
             evidence = self.support[a, b][np.ix_(iz, iy, ix)]
             if not evidence.any():
                 continue

@@ -12,9 +12,9 @@ We transferred 2,435 traces from a finer scan into the gap. With the same four-v
 
 ## Recover the edge of a sheet
 
-**[Rim recovery and nine-row strips](RIM.md)** · **[Five sections](EDGE.md)** · **[Native controls](results/rim-native.csv)** · **[160 reserved sites](results/rim-reserved.csv)**
+**[New edge tests](CORNERS.md)** · [Six difficult columns](results/edge-boundary.csv) · [Whole-slab diagnostics](results/edge-preview.csv) · [Five examples](EDGE.md)
 
-The reader checks the surviving outlines and local CT texture around the rim. On 160 reserved nine-plane controls it recovered **11,254,108** nonzero bytes exactly with zero wrong additions. A fixed wide margin recovered 8,110,059 with 6,325 wrong additions. Every change carries a reversible label. Use `--mode guarded` for the previous version.
+The reader can follow a receding edge in steps of 16 voxels. On six [boundary columns](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/BOUNDARY.md) the default `refined` mode recovers 6,533,523 correct nonzero bytes and makes no wrong additions. Across six real traces it supports 33,022 of 35,149 normal profiles. Use `--mode corners` to inspect a larger area in long gaps, or `--mode coherent` for the previous release. Every change carries a reversible label.
 
 Review the [EduceLab Data License](https://dl.ash2txt.org/LICENSE.txt) before accessing the scans. With Python 3.12, use the first command below to install dependencies. The second prints an estimate without making network requests. The third exports one volume with two labels and an offline viewer.
 

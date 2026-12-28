@@ -6,6 +6,7 @@ unmasked acquisition. One preview cell spans 32 samples on each axis.
 
 import json
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -202,6 +203,76 @@ def coherent(scan, ctx, risk):
     return out
 
 
+def corners(scan, ctx, risk, base=None, *, near=True):
+    """Keep coherent cells and test the eight corners of each remaining cell."""
+    from rescue import FINE
+
+    if base is None:
+        base = coherent(scan, ctx, risk)
+    out = base.repeat(2, 0).repeat(2, 1).repeat(2, 2)
+    field = np.clip(risk, -9, 4)
+    worst = nd.maximum_filter(field, 3)
+    eligible = worst < -2
+    if scan == FINE:
+        moving = abs(ctx.before - ctx.after) > 8
+        if near:
+            # Within five layers of a surviving flank an unusually low
+            # local risk can also qualify, even on a slowly moving edge.
+            local = field < -6
+            local[5:-5] = False
+            eligible &= moving | local
+        else:
+            eligible &= moving
+    # A corner has eight incident cells. Replicate boundary values so the
+    # edge of a volume never invents a more favourable score.
+    peak = nd.maximum_filter(np.pad(field, ((0, 1),) * 3, mode="edge"), 2)
+    for offset in product((0, 1), repeat=3):
+        adjacent = tuple(
+            slice(i, i + n) for i, n in zip(offset, field.shape, strict=True)
+        )
+        accept = eligible & (peak[adjacent] < -3)
+        if scan == FINE:
+            accept |= worst < -5
+        part = out[tuple(slice(i, None, 2) for i in offset)]
+        part[accept & (base == 0)] = 2
+    return out
+
+
+def taper(scan, core, support):
+    """Withdraw rim extensions deep inside long gaps in the fine scan."""
+    from rescue import FINE
+
+    if scan != FINE:
+        return support
+    nz = len(support) // 2
+    out = support.copy()
+    for z in range(nz):
+        depth = min(z, nz - 1 - z)
+        if depth <= 4:
+            continue
+        # Beyond five layers, require at least as much clearance in XY
+        # as the distance to the closer end of the gap.
+        part = out[2 * z : 2 * z + 2]
+        rim = (core <= depth).repeat(2, 0).repeat(2, 1)
+        part[(part == 2) & rim] = 0
+    return out
+
+
+def refined(scan, ctx, risk):
+    return taper(scan, ctx.core, corners(scan, ctx, risk))
+
+
+def stride(mode):
+    return STEP // 2 if mode in ("refined", "corners") else STEP
+
+
+def sample(field, mode, start, coords):
+    """ZYX native coordinates. Every field begins on a preview boundary."""
+    step = stride(mode)
+    z, y, x = np.moveaxis(coords // step, -1, 0)
+    return field[z - (start // STEP) * (STEP // step), y, x]
+
+
 def estimate(source, a, b, mode):
     from rescue import COARSE
 
@@ -218,6 +289,10 @@ def estimate(source, a, b, mode):
         Path(__file__).parent / "models" / (source.scan.name.split("-")[0] + ".json")
     )
     tree = Forest(weights, source.scan)
+    if mode == "corners":
+        return corners(source.scan, ctx, tree.field(ctx)[1:-1])
+    if mode == "refined":
+        return refined(source.scan, ctx, tree.field(ctx)[1:-1])
     if mode == "coherent":
         return coherent(source.scan, ctx, tree.field(ctx)[1:-1])
     # Deep interior has priority regardless of classifier score.

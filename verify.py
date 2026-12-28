@@ -7,7 +7,17 @@ from pathlib import Path
 
 import numpy as np
 
-from contour import STEP, Context, Forest, coherent, decide, preview_float
+from contour import (
+    STEP,
+    Context,
+    Forest,
+    coherent,
+    corners,
+    decide,
+    preview_float,
+    stride,
+    taper,
+)
 from holdout import confirmation, locations
 from rescue import COARSE, FINE, SIDE
 from source import Remote
@@ -30,7 +40,7 @@ def plan(source, studies):
             yield "confirm48", a, b, a, b, y, x
 
 
-def surfaces(source, a, b):
+def evidence(source, a, b):
     left = a // STEP - 1
     right = (b + STEP - 1) // STEP
     preview = source.preview
@@ -41,16 +51,37 @@ def surfaces(source, a, b):
     forest = Forest(
         HERE / "models" / (source.scan.name.split("-")[0] + ".json"), source.scan
     )
-    risk = forest.field(ctx)[1:-1]
+    return ctx, forest.field(ctx)[1:-1]
+
+
+def surfaces(source, a, b):
+    ctx, risk = evidence(source, a, b)
     surfaces = {k: decide(source.scan, ctx.core, risk, k) for k in MODES}
     surfaces["coherent"] = coherent(source.scan, ctx, risk)
+    surfaces["corners"] = corners(source.scan, ctx, risk, surfaces["coherent"])
+    surfaces["refined"] = taper(source.scan, ctx.core, surfaces["corners"])
     return surfaces
+
+
+def tile_mask(field, mode, a, z, y, x):
+    """Support in a full XY tile, at the native Z positions requested."""
+    step = stride(mode)
+    n = SIDE // step
+    k = z // step - (a // STEP) * (STEP // step)
+    return field[k, n * y : n * (y + 1), n * x : n * (x + 1)] > 0
 
 
 def evaluate(source, a, z0, z1, y, x, maps):
     # All support decisions precede any read of the withheld masked region.
     total = 0
     counts = {k: [0, 0] for k in maps}
+    # Count once per native half cell, even for the coarser modes.
+    half = STEP // 2
+    n = SIDE // half
+
+    def by_cell(values):
+        return np.count_nonzero(values.reshape(-1, n, half, n, half), axis=(2, 4))
+
     for cz in range(z0 // SIDE, (z1 - 1) // SIDE + 1):
         tile = cz, y, x
         z = np.arange(max(z0, cz * SIDE), min(z1, cz * SIDE + SIDE))
@@ -62,16 +93,12 @@ def evaluate(source, a, z0, z1, y, x, maps):
         correct = (raw > 0) & (raw == ref)
         wrong = (raw > 0) & (raw != ref)
 
-        # All proposed support cells cover 32 x 32 native samples.
-        def by_cell(a):
-            return np.count_nonzero(a.reshape(-1, 4, STEP, 4, STEP), axis=(2, 4))
-
         right = by_cell(correct)
         errors = by_cell(wrong)
         for name, field in maps.items():
-            active = (
-                field[z // STEP - a // STEP, 4 * y : 4 * y + 4, 4 * x : 4 * x + 4] > 0
-            )
+            active = tile_mask(field, name, a, z, y, x)
+            if stride(name) != half:
+                active = active.repeat(2, 1).repeat(2, 2)
             counts[name][0] += int(right[active].sum())
             counts[name][1] += int(errors[active].sum())
     for mode, (matched, added) in counts.items():

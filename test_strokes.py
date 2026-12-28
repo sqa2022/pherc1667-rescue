@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from cross_scan import COARSE_UM, FINE_UM, project
-from stroke_test import comparison, four_views, paired_tiles, score_tile
+from stroke_test import comparison, four_views, paired_tiles, restrict, score_tile
 
 
 class Registration(unittest.TestCase):
@@ -83,6 +83,14 @@ class StrokeTest(unittest.TestCase):
             return [1.5]
 
         np.testing.assert_equal(score_tile(x, points, detect), [1.5, np.nan, np.nan])
+
+    def test_context_never_adds_query_sites(self):
+        x = np.zeros((128,) * 3, np.uint8)
+        x[9, 8, 8] = 100
+        pts = np.array([[9, 15, 15], [9, 16, 15], [9, 9, 9]])
+        preview = np.array([0.6, 0.9, np.nan])
+        np.testing.assert_equal(restrict(preview, x, pts), [0.6, np.nan, np.nan])
+        self.assertEqual(preview[1], 0.9)
 
     def test_missing_and_equal_scores_have_half_credit(self):
         ink = np.array([True, True, False, False])
