@@ -10,7 +10,7 @@ from scipy import ndimage as nd
 from torch import nn
 from torch.nn import functional
 
-from contour import STEP, Context, preview_float
+from contour import STEP, Context, inside_distance, preview_float
 from learn import training_windows
 from rescue import FINE
 from source import Remote
@@ -198,6 +198,51 @@ def extend(ctx, risk, base, confidence, *, guard=True, interior=True):
         add = expand & (peak[window] < -3)
         part[(part == 0) & add] = 2
         part[(part == 2) & withdraw] = 0
+    return out
+
+
+def outside(source, a, b, *, include_short=False):
+    """Check one more visible plane. Skip minority overlaps in mixed bins."""
+    depths = (a // STEP - 2, (b + STEP - 1) // STEP + 1)
+    if depths[0] < 0 or depths[1] * STEP >= source.shape[0]:
+        raise ValueError("Need two intact preview planes on each side")
+    covered = ((-a) % STEP, b % STEP)
+    return tuple(
+        inside_distance(source.preview(False, k, k + 1)[0] > 16)
+        if width and (include_short or width >= STEP // 2)
+        else None
+        for k, width in zip(depths, covered, strict=True)
+    )
+
+
+def ends(ctx, risk, scores, support, outer):
+    """Mark candidate continuations inside the two mixed preview cells."""
+    out = support.copy()
+    if len(risk) < 3:
+        return out
+    for direction in (1, -1):
+        here, there = (ctx.before, ctx.after)[::direction]
+        raw = ctx.raw[1:-1][::direction][:3]
+        span = np.ptp(np.stack([ctx.left, ctx.right, *raw]), axis=0)
+        eligible = (
+            (there >= 2)
+            & (here >= there + 2)
+            & (span <= 8)
+            & (risk[::direction][:3].max(0) < -3)
+            & (scores[::direction][:3].max(0) < -1)
+        )
+        if outer is not None:
+            # Require a visible ridge. Its clearance must grow towards
+            # the gap. A receding outline can disappear within one bin.
+            face = (ctx.left, ctx.right)[::direction][0]
+            farther = outer[::direction][0]
+            if farther is None:
+                continue
+            eligible &= (here >= 5) & (face >= 52) & (here >= farther + 0.5)
+        # Two 16-voxel subcells. Overlay clips them to the actual missing
+        # interval. Label 3 keeps these proposals separately reversible.
+        tip = out[::direction][:2]
+        tip[(tip == 0) & eligible.repeat(2, 0).repeat(2, 1)] = 3
     return out
 
 

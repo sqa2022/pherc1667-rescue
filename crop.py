@@ -52,7 +52,7 @@ def export(reader, box, path, view=False):
     return counts.tolist()
 
 
-def estimate_size(scan, start, stop):
+def estimate_size(scan, start, stop, *, ends=False):
     if any(a < 0 or a >= b for a, b in zip(start, stop, strict=True)):
         raise ValueError("Expected nonnegative, ordered bounds")
     # Two preview stores. Count all XY chunks once per touched z chunk.
@@ -63,7 +63,7 @@ def estimate_size(scan, start, stop):
             continue
         lo = a // 32 - 1
         hi = (b + 31) // 32
-        for k in (lo, hi):
+        for k in (lo - 1, lo, hi, hi + 1) if ends else (lo, hi):
             preview.add((1, k // SIDE))
         for k in range(lo // SIDE, 1 + hi // SIDE):
             preview.add((2, k))
@@ -99,14 +99,21 @@ def main():
     cli.add_argument("--offline", action="store_true")
     cli.add_argument("--view", action="store_true")
     cli.add_argument(
+        "--ends",
+        action="store_true",
+        help="Mark additional end candidates with support label 3",
+    )
+    cli.add_argument(
         "--context", type=Path, help="Path to a local rim_context fit for scan 324"
     )
     opts = cli.parse_args()
+    if opts.ends and not opts.context:
+        cli.error("Use --ends with --context")
     if opts.context and (opts.scan != "324" or opts.mode != "refined"):
         cli.error("Use --context with 324 and the default rim mode")
     scan = COARSE if opts.scan == "791" else FINE
     start, stop = opts.box[::2], opts.box[1::2]
-    print(json.dumps(estimate_size(scan, start, stop)))
+    print(json.dumps(estimate_size(scan, start, stop, ends=opts.ends)))
     if opts.dry_run:
         return
     source = Remote(scan, opts.cache, opts.offline)
@@ -115,7 +122,9 @@ def main():
     if opts.context:
         from rim_context import load
 
-        reader = Overlay(source, "context", model=load(opts.context))
+        reader = Overlay(
+            source, "ends" if opts.ends else "context", model=load(opts.context)
+        )
     else:
         reader = Overlay(source, opts.mode)
     box = tuple(slice(a, b) for a, b in zip(start, stop))

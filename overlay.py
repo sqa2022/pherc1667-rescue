@@ -66,9 +66,10 @@ class Overlay:
             "refined",
             "corners",
             "context",
+            "ends",
         ):
             raise ValueError("Unknown support mode")
-        if (mode == "context") != (model is not None):
+        if (mode in ("context", "ends")) != (model is not None):
             raise ValueError("Supply a model exactly when selecting context mode")
         if model is not None:
             from rescue import FINE

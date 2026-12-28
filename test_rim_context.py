@@ -151,11 +151,103 @@ class ContextTest(unittest.TestCase):
         np.testing.assert_array_equal(score(keep, truth, donor), [1, 1, 1, 1])
         np.testing.assert_array_equal(score(~keep, truth, donor), [1, 1, 0, 1])
 
+    def test_only_open_cells_at_the_wider_end_change(self):
+        from rim_context import ends
+
+        shape = (5, 2, 3)
+        ctx = self.flat(shape, before=5, after=2)
+        ctx.left[:] = 52
+        risk = np.full(shape, -4.0)
+        scores = np.full(shape, -2.0)
+        support = np.zeros((10, 4, 6), "u1")
+        support[0, 0, :2] = [1, 2]
+        expected = support.copy()
+        expected[:2][expected[:2] == 0] = 3
+        result = ends(ctx, risk, scores, support, (4, 4))
+        np.testing.assert_array_equal(ends(ctx, risk, scores, support, (5, 5)), support)
+        np.testing.assert_array_equal(result, expected)
+        self.assertEqual(np.count_nonzero(support), 2)
+        ctx.left[:] = 51
+        np.testing.assert_array_equal(ends(ctx, risk, scores, support, (4, 4)), support)
+        ctx.right[:] = 52
+        ctx.before, ctx.after = ctx.after, ctx.before
+        np.testing.assert_array_equal(
+            ends(ctx, risk, scores, support[::-1], (4, 4)), expected[::-1]
+        )
+
+    def test_reject_uncertain_ends(self):
+        from rim_context import ends
+
+        shape = (4, 1, 6)
+        ctx = self.flat(
+            shape,
+            before=np.array([[5, 5, 5, 5, 3, 5]]),
+            after=np.array([[2, 2, 2, 1, 2, 2]]),
+        )
+        risk = np.full(shape, -4.0)
+        scores = np.full(shape, -2.0)
+        risk[2, 0, 0] = -3
+        ctx.left[:] = 52
+        scores[2, 0, 1] = -1
+        ctx.raw[3, 0, 2] += 9
+        ctx.right[0, 5] += 9
+        base = np.zeros((8, 2, 12), "u1")
+        self.assertFalse(ends(ctx, risk, scores, base, (4, 4)).any())
+        self.assertFalse(ends(ctx, risk[:2], scores[:2], base[:4], (4, 4)).any())
+
+    def test_end_overlay_clips_left_and_right_mixed_planes(self):
+        reader = Overlay(Inputs(FINE), "ends", bands=[(124, 156)], model=1)
+        reader.support[124, 156] = np.full((4, 10, 10), 3, dtype="u1")
+        crop = reader.read(np.s_[123:157, 0:5, 0:5])
+        self.assertFalse(crop.labels[[0, -1]].any())
+        self.assertEqual(crop.labels[1, 0, 0], 3)
+        self.assertEqual(crop.labels[-2, 0, 0], 3)
+        np.testing.assert_array_equal(
+            np.where(crop.labels == 3, 0, crop.after), crop.before
+        )
+
+    def test_outer_planes_do_not_touch_the_hidden_interval(self):
+        from rim_context import outside
+
+        calls = []
+
+        def preview(raw, a, b):
+            calls.append((raw, a, b))
+            return np.full((1, 9, 9), 64, dtype="u1")
+
+        source = SimpleNamespace(shape=(512, 9, 9), preview=preview)
+        first, last = outside(source, 124, 252)
+        self.assertIsNone(first)
+        self.assertEqual(last[4, 4], 5)
+        self.assertEqual(calls, [(False, 9, 10)])
+        short, _ = outside(source, 124, 252, include_short=True)
+        self.assertEqual(short[4, 4], 5)
+        self.assertEqual(calls[1], (False, 1, 2))
+        with self.assertRaises(ValueError):
+            outside(source, 28, 252)
+
+    def test_native_review_excludes_the_four_surviving_planes(self):
+        from end_review import score
+
+        ref = np.ones((32, 32, 32), "u1")
+        raw = ref.copy()
+        raw[28:] = 2
+        mask = np.zeros((2, 2, 2), bool)
+        mask[1, 0, 0] = True
+        np.testing.assert_array_equal(
+            score(mask, slice(0, 28), ref, raw), [1, 0, 12 * 256, 0]
+        )
+        np.testing.assert_array_equal(
+            score(mask, slice(28, 32), ref, raw), [1, 1, 0, 4 * 256]
+        )
+
     def test_overlay_configuration(self):
         for mode, weights, scan in [
             ("refined", 1, FINE),
             ("context", None, FINE),
             ("context", 1, COARSE),
+            ("ends", None, FINE),
+            ("ends", 1, COARSE),
         ]:
             with self.assertRaises(ValueError):
                 Overlay(Inputs(scan), mode, model=weights)

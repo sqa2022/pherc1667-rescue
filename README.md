@@ -16,6 +16,8 @@ We transferred 2,435 traces from a finer scan into the gap. With the same four-v
 
 **[Optional 3.24 µm model](CONTEXT.md)** · [Native review of suspect additions](results/context-review.csv)
 
+The [end review layer](ENDS.md) adds 61,216 exact voxels in two hard boundary controls. With `--ends`, the local reader can show and hide the new candidates in the real 3A gap. [Review the native tests](results/ends-review.csv) before using the layer.
+
 Use `--context local.npz` with a locally fitted model to follow an edge using the outlines and seven donor planes. On 110 control columns the two-scan pipeline recovers 269,682,968 exact positive bytes with zero wrong additions. On six difficult columns it recovers 6,660,216. On eight other columns the narrowing-outline check brings the total to 40,672,461, ahead of the Bands wide rule by 129,465. The [recipe](CONTEXT.md#try-it-locally) includes a reversible crop and the tests that led us to reject 49 risky cells.
 
 **[New edge tests](CORNERS.md)** · [Six difficult columns](results/edge-boundary.csv) · [Whole-slab diagnostics](results/edge-preview.csv) · [Five examples](EDGE.md)
