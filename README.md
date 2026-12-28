@@ -12,6 +12,8 @@ We transferred 2,435 traces from a finer scan into the gap. With the same four-v
 
 ## Recover the edge of a sheet
 
+[Read the six midpoint rows together](SPARSE.md) to get 632,682 CT and support samples with a choice of one to four donor reads per native chunk.
+
 **[Optional 3.24 µm model](CONTEXT.md)** · [Native review of suspect additions](results/context-review.csv)
 
 Use `--context local.npz` with a locally fitted model to follow an edge using the outlines and seven donor planes. On 110 control columns the two-scan pipeline recovers 269,682,968 exact positive bytes with zero wrong additions. On six difficult columns it recovers 6,660,216. The [recipe](CONTEXT.md#try-it-locally) includes a reversible crop and the tests that led us to reject 49 risky cells.
