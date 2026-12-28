@@ -4,7 +4,7 @@ In six difficult columns of intact CT, [Context](CONTEXT.md) restores 6,660,216 
 
 ## Inspect an actual gap
 
-Train the small [Context model](CONTEXT.md#try-it-locally) locally and keep the cache and crops private. These three examples cover all new support in the four real 3.24 µm bands on our fit. Both are in 3A.
+Train the small [Context model](CONTEXT.md#try-it-locally) locally and keep the cache and crops private. These three examples cover all new support in the four real 3.24 µm bands on our fit. All three are in 3A.
 
 ```sh
 python crop.py 324 --context local.npz --ends --box 2272 2304 6016 6144 6016 6144 --cache cache --output edge-a --view
