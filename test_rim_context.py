@@ -18,6 +18,35 @@ except ImportError:
 
 @unittest.skipIf(torch is None, "Install CPU PyTorch for the optional rim model")
 class ContextTest(unittest.TestCase):
+    @staticmethod
+    def flat(shape, **geometry):
+        z, y, x = shape
+        edge = np.full((y, x), 48, dtype="u1")
+        return SimpleNamespace(
+            left=edge, right=edge.copy(), raw=np.full((z + 2, y, x), 48.0), **geometry
+        )
+
+    def test_narrowing_outline_requires_intensity_agreement(self):
+        from rim_context import extend
+
+        shape = (17, 3, 3)
+        ctx = self.flat(shape, core=np.full((3, 3), 5.5), before=11, after=5.5)
+        risk = np.full(shape, -6.0)
+        scores = np.full(shape, -3.6)
+        base = np.zeros((34, 6, 6), "u1")
+        cell = np.s_[17, 3, 3]
+        self.assertEqual(extend(ctx, risk, base, scores, interior=False)[cell], 0)
+        self.assertEqual(extend(ctx, risk, base, scores)[cell], 2)
+        ctx.right[:] = 57
+        self.assertEqual(extend(ctx, risk, base, scores)[cell], 0)
+        ctx.right[:] = 48
+        ctx.raw[9] = 39
+        self.assertEqual(extend(ctx, risk, base, scores)[cell], 0)
+        ctx.raw[9] = 48
+        risk[7, 0, 0] = -3.5
+        self.assertEqual(extend(ctx, risk, base, scores)[cell], 0)
+        self.assertFalse(base.any())
+
     def test_no_fit_at_real_gaps_or_boundary_sites(self):
         from rim_context import BOUNDARY, intervals
 
@@ -44,7 +73,8 @@ class ContextTest(unittest.TestCase):
         shape = (14, 3, 3)
         risk = np.full(shape, -5.0)
         scores = np.full(shape, -4.5)
-        ctx = SimpleNamespace(
+        ctx = self.flat(
+            shape,
             core=np.zeros(shape[1:]),
             before=np.zeros(shape[1:]),
             after=np.zeros(shape[1:]),
@@ -69,7 +99,7 @@ class ContextTest(unittest.TestCase):
     def test_far_corner_disagreement_stops_an_expansion(self):
         from rim_context import extend
 
-        ctx = SimpleNamespace(core=np.ones((3, 3)), before=1, after=1)
+        ctx = self.flat((3, 3, 3), core=np.ones((3, 3)), before=1, after=1)
         risk = np.full((3, 3, 3), -5.0)
         scores = risk.copy()
         risk[-1, -1, -1] = scores[-1, -1, -1] = 1
@@ -83,8 +113,11 @@ class ContextTest(unittest.TestCase):
         from rim_context import extend
 
         shape = (1, 1, 1)
-        ctx = SimpleNamespace(
-            core=np.zeros((1, 1)), before=np.full((1, 1), 11), after=np.full((1, 1), -1)
+        ctx = self.flat(
+            shape,
+            core=np.zeros((1, 1)),
+            before=np.full((1, 1), 11),
+            after=np.full((1, 1), -1),
         )
         base = np.zeros((2, 2, 2), "u1")
         field = extend(ctx, np.full(shape, -3.2), base, np.full(shape, -3.3))

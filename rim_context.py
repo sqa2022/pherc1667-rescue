@@ -161,7 +161,7 @@ def neighbourhood(model, ctx):
     return model(t.contiguous(memory_format=torch.channels_last)).numpy()[:, 1, :h, :w]
 
 
-def extend(ctx, risk, base, confidence, *, guard=True):
+def extend(ctx, risk, base, confidence, *, guard=True, interior=True):
     """Check each corner and its surroundings. Disable guard only for ablations."""
     if confidence.shape != risk.shape or not np.isfinite(confidence).all():
         raise ValueError("Expected one finite score per preview cell")
@@ -173,11 +173,22 @@ def extend(ctx, risk, base, confidence, *, guard=True):
     # Negative logits favour unmasked support. Demand a quieter neighbourhood
     # near an exposed end. An apparent jump alone cannot extend the rim.
     expand = (near & (confidence < -4)) | (stable & (confidence < -3))
+    worst = nd.maximum_filter(risk, 3)
     if guard:
         # One quiet corner is poor evidence when its neighbours disagree.
         # Keep the existing interior and restrict only the new proposals.
-        expand &= (nd.maximum_filter(risk, 3) < -4.5) | (
-            nd.maximum_filter(confidence, 3) < -3.5
+        expand &= (worst < -4.5) | (nd.maximum_filter(confidence, 3) < -3.5)
+    if interior:
+        # A narrowing outline can still leave ample room at both ends.
+        clear = (ctx.core > 5) & (ctx.before + ctx.after > 16)
+        # Keep the whole intensity range of both surviving faces and the raw
+        # central plane within eight levels of the 8-bit preview.
+        lo = np.minimum(ctx.left, ctx.right)
+        hi = np.maximum(ctx.left, ctx.right)
+        centre = ctx.raw[1:-1]
+        span = np.maximum(hi, centre) - np.minimum(lo, centre)
+        expand |= (
+            clear & (span <= 8) & (risk < -5.5) & (worst < -3.5) & (confidence < -3)
         )
     withdraw = (ctx.core == 0) & (confidence >= -2.5)
     peak = nd.maximum_filter(np.pad(risk, ((0, 1),) * 3, mode="edge"), 2)
