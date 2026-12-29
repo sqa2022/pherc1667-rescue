@@ -7,8 +7,9 @@ from threading import Lock
 
 import numpy as np
 
+import flank
 from contour import STEP, estimate, stride
-from rescue import BANDS, SIDE
+from rescue import BANDS, FINE, SIDE
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ class Overlay:
             "wide",
             "coherent",
             "refined",
+            "flank",
             "corners",
             "context",
             "ends",
@@ -71,11 +73,8 @@ class Overlay:
             raise ValueError("Unknown support mode")
         if (mode in ("context", "ends")) != (model is not None):
             raise ValueError("Supply a model exactly when selecting context mode")
-        if model is not None:
-            from rescue import FINE
-
-            if self.scan != FINE:
-                raise ValueError("Context is available on the fine scan only")
+        if (model is not None or mode == "flank") and self.scan != FINE:
+            raise ValueError("This mode is available on the fine scan only")
         self.model = model
         self.mode = mode
         if bands is None:
@@ -89,6 +88,8 @@ class Overlay:
         self.lock = Lock()
         self.tiles = OrderedDict()
         self.support = {}
+        if mode == "flank":
+            self._flank = flank.Review(source, self.bands)
 
     def block(self, coord):
         coord = tuple(map(int, coord))
@@ -123,13 +124,16 @@ class Overlay:
             sub = slice(low - z, high - z)
             if masked[sub].any(axis=(1, 2)).all():
                 continue
+            base = "refined" if self.mode == "flank" else self.mode
             if (a, b) not in self.support:
-                self.support[a, b] = estimate(source, a, b, self.mode, model=self.model)
-            step = stride(self.mode)
+                self.support[a, b] = estimate(source, a, b, base, model=self.model)
+            step = stride(base)
             iz = np.arange(low, high) // step - (a // STEP) * (STEP // step)
             iy = (y + np.arange(extent[1])) // step
             ix = (x + np.arange(extent[2])) // step
             evidence = self.support[a, b][np.ix_(iz, iy, ix)]
+            if self.mode == "flank" and not evidence.all():
+                self._flank.extend(evidence, a, b, low, *coord[1:])
             if not evidence.any():
                 continue
             if donor is None:

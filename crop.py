@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import zarr
 
+from flank import HALO, LOOKBACK
 from overlay import Overlay, bounds
 from rescue import BANDS, COARSE, FINE, SIDE
 from source import Remote
@@ -52,11 +53,12 @@ def export(reader, box, path, view=False):
     return counts.tolist()
 
 
-def estimate_size(scan, start, stop, *, ends=False):
+def estimate_size(scan, start, stop, *, ends=False, flanks=False):
     if any(a < 0 or a >= b for a, b in zip(start, stop, strict=True)):
         raise ValueError("Expected nonnegative, ordered bounds")
     # Two preview stores. Count all XY chunks once per touched z chunk.
     preview = set()
+    extra = set()
     per_plane = 1 if scan == COARSE else 4
     for s, a, b in BANDS.values():
         if s != scan or max(start[0], a) >= min(stop[0], b):
@@ -67,14 +69,20 @@ def estimate_size(scan, start, stop, *, ends=False):
             preview.add((1, k // SIDE))
         for k in range(lo // SIDE, 1 + hi // SIDE):
             preview.add((2, k))
-    chunks = int(
-        np.prod([(b - 1) // SIDE - a // SIDE + 1 for a, b in zip(start, stop)])
-    )
+        if flanks:
+            for k in (*range(lo - LOOKBACK + 1, lo), *range(hi + 1, hi + LOOKBACK)):
+                preview.add((1, k // SIDE))
+            for first, last in [(a - HALO, a), (b, b + HALO)]:
+                extra.update(range(first // SIDE, (last - 1) // SIDE + 1))
+    nz, ny, nx = ((b - 1) // SIDE - a // SIDE + 1 for a, b in zip(start, stop))
+    columns = ny * nx
+    chunks = nz * columns
+    extra.difference_update(range(start[0] // SIDE, (stop[0] - 1) // SIDE + 1))
     return {
         "voxels": int(np.prod(np.subtract(stop, start))),
         "native_tiles": chunks,
         "max_uncompressed_body_bytes": SIDE**3
-        * (3 * chunks + per_plane * sum(k for k, _ in preview)),
+        * (3 * chunks + len(extra) * columns + per_plane * sum(k for k, _ in preview)),
     }
 
 
@@ -92,8 +100,18 @@ def main():
     cli.add_argument("--cache", type=Path, default=Path(".cache/overlay"))
     cli.add_argument(
         "--mode",
-        choices=["guarded", "reach", "core", "wide", "coherent", "refined", "corners"],
+        choices=[
+            "guarded",
+            "reach",
+            "core",
+            "wide",
+            "coherent",
+            "refined",
+            "corners",
+            "flank",
+        ],
         default="refined",
+        help="Use flank on scan 324 to add reversible edge candidates",
     )
     cli.add_argument("--dry-run", action="store_true")
     cli.add_argument("--offline", action="store_true")
@@ -107,13 +125,21 @@ def main():
         "--context", type=Path, help="Path to a local rim_context fit for scan 324"
     )
     opts = cli.parse_args()
+    if opts.mode == "flank" and opts.scan != "324":
+        cli.error("Use --mode flank with scan 324")
     if opts.ends and not opts.context:
         cli.error("Use --ends with --context")
     if opts.context and (opts.scan != "324" or opts.mode != "refined"):
         cli.error("Use --context with 324 and the default rim mode")
     scan = COARSE if opts.scan == "791" else FINE
     start, stop = opts.box[::2], opts.box[1::2]
-    print(json.dumps(estimate_size(scan, start, stop, ends=opts.ends)))
+    print(
+        json.dumps(
+            estimate_size(
+                scan, start, stop, ends=opts.ends, flanks=opts.mode == "flank"
+            )
+        )
+    )
     if opts.dry_run:
         return
     source = Remote(scan, opts.cache, opts.offline)

@@ -28,6 +28,14 @@ Open `five/index.html`. With a populated cache, add `--offline` and use a fresh 
 
 ## Recover the edge of a sheet
 
+For a thin edge on the 3.24 µm scan, try [Flank](FLANK.md). On ScrollLab's two hidden edge columns it recovered **1,520,404 of 1,882,789** nonzero voxels (80.75%) with zero false fills. At the real 3C gap, w011 surface coverage rose from 82 to **521 of 649** vertices. The viewer lets you inspect these additions separately. [Results across 169 columns](results/flank-scores.csv)
+
+```sh
+python crop.py 324 --mode flank --box 11132 11260 3968 4096 7552 7680 --output w011.zarr --view
+```
+
+Open `w011.zarr/index.html` and select **Include review candidates**. Switch on **Highlight additions** to see them in pink.
+
 The outline can move across a gap. The default `refined` mode follows the edge in 16-voxel steps. On [six boundary columns](https://github.com/NicholasWierenga/vesuvius-pherc1667-profiles/blob/main/BOUNDARY.md), it recovered 6,533,523 nonzero bytes without a wrong addition. On the 3.24 µm scan, the optional [context model](CONTEXT.md#try-it-locally) uses both outlines and seven source planes. It raised the count on the six columns to 6,660,216.
 
 - [Compare edge rules](CORNERS.md) on [six difficult columns](results/edge-boundary.csv) and [whole slabs](results/edge-preview.csv).
