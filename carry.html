@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PHerc. 1667 · Winding 11</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:1.5rem;max-width:1280px;color:#111;background:white;font:16px/1.45 system-ui,sans-serif}
+header,footer,nav{display:flex;align-items:center;gap:1rem;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:2px solid;padding-bottom:1rem}
+h1{margin:0;font:normal clamp(1.8rem,4vw,3rem)/1.1 Georgia,serif}
+a{color:inherit;text-underline-offset:4px}
+nav{border-block:1px solid;padding:.8rem 0}output{font:15px monospace}
+input{accent-color:#111}input[type=range]{flex:1;min-width:7rem}
+main{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+h2{font-size:1rem;margin:1rem 0 .5rem}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#111;margin-bottom:10px}
+.surface{cursor:crosshair;touch-action:manipulation}
+small{color:#444}footer{font-size:14px;border-top:1px solid;margin-top:1rem;padding:.75rem 0}
+</style>
+<header><h1 id="title">PHerc. 1667</h1><a id="swap"></a></header>
+<p>Select a point on a surface to locate it in the XY slices below. The line follows the mesh within half a voxel of the selected depth.</p>
+<nav><output id="readout">Loading local data…</output>
+<input type="range" min="0" max="127" id="depth" aria-label="XY depth">
+<label><input type="checkbox" id="marks" checked> Mesh</label>
+<label><input type="checkbox" id="added"> Highlight additions</label></nav>
+<main></main>
+<small id="legend"></small>
+<footer><span>Winding 11 · 3.24 µm per voxel · 128 × 128 XY</span>
+<span>EduceLab-Scrolls · University of Kentucky · <a href="https://dl.ash2txt.org/LICENSE.txt">Data terms</a></span></footer>
+<script>
+const data = /*DATA*/null;
+const byId = id => document.getElementById(id);
+const control = data.volumes.length === 4;
+const depth = byId("depth"), marks = byId("marks"), added = byId("added");
+const {width, height, origin} = data;
+async function unpack(s) {
+  const packed = Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+  const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function canvas(parent, w, h, label) {
+  const el = document.createElement("canvas");
+  el.width = w;
+  el.height = h;
+  el.setAttribute("aria-label", label);
+  parent.append(el);
+  return el.getContext("2d");
+}
+function paint(ctx, values, mask) {
+  const {width:w, height:h} = ctx.canvas;
+  const img = ctx.createImageData(w, h);
+  for (let i = 0; i < values.length; i++) {
+    const a = 4 * i, v = values[i];
+    img.data[a] = img.data[a+1] = img.data[a+2] = v;
+    img.data[a+3] = 255;
+    if (mask && added.checked && mask[i] !== v) {
+      img.data[a] = 255;
+      img.data[a+1] = v >> 1;
+      img.data[a+2] = 140;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function circle(ctx, x, y) {
+  ctx.beginPath();
+  ctx.arc(x+.5, y+.5, 4, 0, Math.PI*2);
+  ctx.strokeStyle = "#ffe245";
+  ctx.stroke();
+}
+async function start() {
+  byId("title").textContent += control ? " · Hidden control" : " · 3C gap";
+  byId("swap").textContent = control ? "Inspect the real gap" : "Inspect center 410 with a reference";
+  byId("swap").href = control ? "index.html" : "control.html";
+  byId("legend").textContent = control
+    ? "The published mask was hidden for 128 planes. Compare the first two columns with the last column."
+    : "The published mask is blank here. Original CT includes signal outside the papyrus. Highlighting shows changes relative to ScrollLab.";
+  const coords = await unpack(data.coords);
+  const faces = await Promise.all(data.surfaces.map(unpack));
+  const ct = await Promise.all(data.volumes.map(unpack));
+  const panels = ct.map((_, i) => {
+    const panel = document.createElement("section");
+    document.querySelector("main").append(panel);
+    const title = ["ScrollLab", "ScrollLab + Carry", "Original CT", "Published reference"][i];
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    panel.append(heading);
+    const face = canvas(panel, width, height, title + " surface");
+    face.canvas.className = "surface";
+    face.canvas.onclick = e => {
+      const rect = face.canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX-rect.left)*width/rect.width);
+      const y = Math.floor((e.clientY-rect.top)*height/rect.height);
+      const k = y*width+x;
+      if (coords[3*k] < 128) select(k);
+    };
+    return {face, xy:canvas(panel,128,128,title + " XY")};
+  });
+  let pick = -1;
+  function select(k) {
+    pick = k;
+    depth.value = coords[3*k];
+    draw();
+  }
+  function draw() {
+    const z = Number(depth.value), a = z*128*128;
+    const slice = v => v.subarray(a,a+128*128);
+    const x = coords[pick*3+2], y = coords[pick*3+1];
+    byId("readout").textContent = "Z " + (z+origin[0]) +
+      (pick<0 ? "" : "   Y " + (y+origin[1]) + "   X " + (x+origin[2]));
+    panels.forEach(({face, xy}, i) => {
+      paint(face, faces[i], i===1 && faces[0]);
+      paint(xy, slice(ct[i]), i===1 && slice(ct[0]));
+      if (!marks.checked) return;
+      face.fillStyle = xy.fillStyle = "#4de0eb";
+      for (let k=0; k<width*height; k++) {
+        if (coords[3*k] !== z) continue;
+        face.fillRect(k%width, Math.floor(k/width), 1, 1);
+        xy.fillRect(coords[3*k+2], coords[3*k+1], 1, 1);
+      }
+      if (pick>=0) {
+        circle(face,pick%width,Math.floor(pick/width));
+        circle(xy,x,y);
+      }
+    });
+  }
+  depth.oninput = () => {pick=-1; draw()};
+  marks.onchange = added.onchange = draw;
+  const delta = faces[1].findIndex((v,k) => v>0 && !faces[0][k]);
+  select(delta<0 ? coords.findIndex((v,k)=>k%3===0 && v<128)/3 : delta);
+}
+start().catch(e => {byId("readout").textContent = e.message});
+</script>
+</html>

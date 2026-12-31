@@ -28,6 +28,8 @@ Open `five/index.html`. With a populated cache, add `--offline` and use a fresh 
 
 ## Recover the edge of a sheet
 
+[Inspect winding 11 beside the original CT](CARRY.md). Click a surface to locate it in the scan. At the real 3C gap the optional Carry layer adds signal at 14 mesh vertices to ScrollLab’s preview. On a nearby intact slab you can compare both repairs with the published reference.
+
 For a thin edge on the 3.24 µm scan, try [Flank](FLANK.md). On ScrollLab's two hidden edge columns it recovered **1,520,404 of 1,882,789** nonzero voxels (80.75%) with zero false fills. At the real 3C gap, w011 surface coverage rose from 82 to **521 of 649** vertices. The viewer lets you inspect these additions separately. [Results across 169 columns](results/flank-scores.csv)
 
 ```sh
